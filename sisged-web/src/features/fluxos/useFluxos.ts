@@ -1,0 +1,87 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Fluxo } from '../../types/fluxo'
+import * as svc from './fluxos.service'
+
+export const fluxosKeys = {
+  lista: ['fluxos'] as const,
+  catalogoDisciplinas: ['fluxos-catalogo', 'disciplinas'] as const,
+  catalogoAreas: ['fluxos-catalogo', 'areas'] as const,
+  publicados: (cursoId: string) => ['fluxos-publicados', cursoId] as const,
+}
+
+/**
+ * Fluxos do curso do coordenador, com tudo aninhado.
+ * Atenção: no backend cada fluxo custa várias consultas; por isso o cache é mantido
+ * e atualizado a partir da resposta das mutações, sem refazer a listagem inteira.
+ */
+export const useFluxos = (enabled = true) =>
+  useQuery({ queryKey: fluxosKeys.lista, queryFn: svc.listarFluxos, enabled, staleTime: 2 * 60 * 1000 })
+
+export const useCatalogoDisciplinas = (enabled = true) =>
+  useQuery({ queryKey: fluxosKeys.catalogoDisciplinas, queryFn: svc.listarCatalogoDisciplinas, enabled })
+
+export const useCatalogoAreas = (enabled = true) =>
+  useQuery({ queryKey: fluxosKeys.catalogoAreas, queryFn: svc.listarCatalogoAreas, enabled })
+
+/** Lista pública usada no cadastro do aluno. */
+export const useFluxosPublicados = (cursoId: string) =>
+  useQuery({
+    queryKey: fluxosKeys.publicados(cursoId),
+    queryFn: () => svc.listarFluxosPublicados(cursoId),
+    enabled: Boolean(cursoId),
+  })
+
+/** Toda mutação de fluxo devolve o fluxo atualizado: substituímos/anexamos no cache. */
+function useMutacaoDeFluxo<V>(fn: (vars: V) => Promise<Fluxo>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (fluxo) => {
+      qc.setQueryData<Fluxo[]>(fluxosKeys.lista, (atual) => {
+        if (!atual) return atual
+        return atual.some((f) => f.id === fluxo.id)
+          ? atual.map((f) => (f.id === fluxo.id ? fluxo : f))
+          : [...atual, fluxo]
+      })
+    },
+  })
+}
+
+type Ref = { fluxoId: string; fluxoDisciplinaId: string }
+
+export const useCriarFluxo = () => useMutacaoDeFluxo(svc.criarFluxo)
+export const useAtualizarFluxo = () =>
+  useMutacaoDeFluxo((v: { id: string; dados: Parameters<typeof svc.atualizarFluxo>[1] }) =>
+    svc.atualizarFluxo(v.id, v.dados),
+  )
+export const usePublicarFluxo = () => useMutacaoDeFluxo(svc.publicarFluxo)
+export const useArquivarFluxo = () => useMutacaoDeFluxo(svc.arquivarFluxo)
+
+export const useAdicionarDisciplina = () =>
+  useMutacaoDeFluxo((v: { fluxoId: string; dados: Parameters<typeof svc.adicionarDisciplina>[1] }) =>
+    svc.adicionarDisciplina(v.fluxoId, v.dados),
+  )
+export const useAtualizarDisciplina = () =>
+  useMutacaoDeFluxo((v: Ref & { dados: Parameters<typeof svc.atualizarDisciplina>[2] }) =>
+    svc.atualizarDisciplina(v.fluxoId, v.fluxoDisciplinaId, v.dados),
+  )
+export const useRemoverDisciplina = () =>
+  useMutacaoDeFluxo((v: Ref) => svc.removerDisciplina(v.fluxoId, v.fluxoDisciplinaId))
+
+export const useAdicionarPreRequisito = () =>
+  useMutacaoDeFluxo((v: Ref & { requisitoId: string }) =>
+    svc.adicionarPreRequisito(v.fluxoId, v.fluxoDisciplinaId, v.requisitoId),
+  )
+export const useRemoverPreRequisito = () =>
+  useMutacaoDeFluxo((v: Ref & { requisitoId: string }) =>
+    svc.removerPreRequisito(v.fluxoId, v.fluxoDisciplinaId, v.requisitoId),
+  )
+
+export const useAdicionarAreaDaDisciplina = () =>
+  useMutacaoDeFluxo((v: Ref & { areaId: string }) =>
+    svc.adicionarAreaDaDisciplina(v.fluxoId, v.fluxoDisciplinaId, v.areaId),
+  )
+export const useRemoverAreaDaDisciplina = () =>
+  useMutacaoDeFluxo((v: Ref & { areaId: string }) =>
+    svc.removerAreaDaDisciplina(v.fluxoId, v.fluxoDisciplinaId, v.areaId),
+  )
