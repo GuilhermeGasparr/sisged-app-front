@@ -1,9 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+const url = ((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '').trim()
+const anonKey = ((import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '').trim()
 
-export const supabaseConfigured = Boolean(url && anonKey)
+// URL ausente/malformada não pode derrubar o app (tela branca): a tela de login avisa.
+export const supabaseConfigured = /^https?:\/\/\S+$/.test(url) && anonKey.length > 0
 
 const REMEMBER_KEY = 'sisged:remember'
 
@@ -27,7 +28,7 @@ const sessionStorageAdapter = {
 
 // Placeholders evitam que o app quebre em branco quando o .env não existe;
 // a tela de login avisa sobre a configuração ausente.
-export const supabase = createClient(url ?? 'http://localhost', anonKey ?? 'missing-key', {
+export const supabase = createClient(supabaseConfigured ? url : 'http://localhost', supabaseConfigured ? anonKey : 'missing-key', {
   auth: {
     storage: sessionStorageAdapter,
     storageKey: 'sisged-auth',

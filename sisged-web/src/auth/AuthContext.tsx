@@ -7,8 +7,8 @@ import { getErrorMessage } from '../lib/errors'
 import { obterMeuPerfil } from '../features/perfil/perfil.service'
 import { perfilKeys, useMeuPerfil } from '../features/perfil/usePerfil'
 import type { LoginCredentials } from '../types/auth'
-import { AuthContext } from './authContext'
-import type { AuthContextValue, AuthStatus } from './authContext'
+import { AuthContext } from './context'
+import type { AuthContextValue, AuthStatus } from './context'
 import { papelParaRole } from './homePath'
 
 function traduzirErroAuth(message: string): string {
