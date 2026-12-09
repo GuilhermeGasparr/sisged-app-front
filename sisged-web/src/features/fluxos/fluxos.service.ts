@@ -1,0 +1,50 @@
+import { api } from '../../lib/apiClient'
+import type { Area, Disciplina } from '../../types/disciplina'
+import type {
+  AtualizacaoDisciplinaDoFluxo,
+  AtualizacaoFluxo,
+  Fluxo,
+  FluxoResumo,
+  NovaDisciplinaDoFluxo,
+  NovoFluxo,
+} from '../../types/fluxo'
+
+const base = '/fluxos'
+const disciplinaPath = (fluxoId: string, fluxoDisciplinaId: string) =>
+  `${base}/${fluxoId}/disciplinas/${fluxoDisciplinaId}`
+
+// Coordenador: fluxos do próprio curso (já com disciplinas, pré-requisitos e áreas).
+export const listarFluxos = () => api<Fluxo[]>(base)
+export const criarFluxo = (dados: NovoFluxo) => api<Fluxo>(base, { method: 'POST', body: dados })
+export const atualizarFluxo = (id: string, dados: AtualizacaoFluxo) =>
+  api<Fluxo>(`${base}/${id}`, { method: 'PATCH', body: dados })
+export const publicarFluxo = (id: string) => api<Fluxo>(`${base}/${id}/publicar`, { method: 'POST' })
+export const arquivarFluxo = (id: string) => api<Fluxo>(`${base}/${id}/arquivar`, { method: 'POST' })
+
+export const adicionarDisciplina = (id: string, dados: NovaDisciplinaDoFluxo) =>
+  api<Fluxo>(`${base}/${id}/disciplinas`, { method: 'POST', body: dados })
+export const atualizarDisciplina = (id: string, fluxoDisciplinaId: string, dados: AtualizacaoDisciplinaDoFluxo) =>
+  api<Fluxo>(disciplinaPath(id, fluxoDisciplinaId), { method: 'PATCH', body: dados })
+export const removerDisciplina = (id: string, fluxoDisciplinaId: string) =>
+  api<Fluxo>(disciplinaPath(id, fluxoDisciplinaId), { method: 'DELETE' })
+
+export const adicionarPreRequisito = (id: string, fluxoDisciplinaId: string, requisitoId: string) =>
+  api<Fluxo>(`${disciplinaPath(id, fluxoDisciplinaId)}/pre-requisitos`, {
+    method: 'POST',
+    body: { requisito_id: requisitoId },
+  })
+export const removerPreRequisito = (id: string, fluxoDisciplinaId: string, requisitoId: string) =>
+  api<Fluxo>(`${disciplinaPath(id, fluxoDisciplinaId)}/pre-requisitos/${requisitoId}`, { method: 'DELETE' })
+
+export const adicionarAreaDaDisciplina = (id: string, fluxoDisciplinaId: string, areaId: string) =>
+  api<Fluxo>(`${disciplinaPath(id, fluxoDisciplinaId)}/areas`, { method: 'POST', body: { area_id: areaId } })
+export const removerAreaDaDisciplina = (id: string, fluxoDisciplinaId: string, areaId: string) =>
+  api<Fluxo>(`${disciplinaPath(id, fluxoDisciplinaId)}/areas/${areaId}`, { method: 'DELETE' })
+
+// Catálogos do curso (só coordenador).
+export const listarCatalogoDisciplinas = () => api<Disciplina[]>(`${base}/catalogo/disciplinas`)
+export const listarCatalogoAreas = () => api<Area[]>(`${base}/catalogo/areas`)
+
+// ATENÇÃO: rota pública ainda NÃO existe no backend (GET /fluxos exige login e o aluno
+// precisa escolher o fluxo ANTES de ter conta). Ver SUGESTOES_PARA_O_TIME.md.
+export const listarFluxosPublicados = (cursoId: string) => api<FluxoResumo[]>(`/cursos/${cursoId}/fluxos`)

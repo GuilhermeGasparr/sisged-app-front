@@ -1,0 +1,66 @@
+import type { Area, Disciplina } from './disciplina'
+
+export type TipoDisciplina = 'OBRIGATORIA' | 'OPTATIVA'
+export type StatusProgresso = 'CURSANDO' | 'CONCLUIDA'
+export type StatusFluxo = 'RASCUNHO' | 'PUBLICADO' | 'ARQUIVADO'
+
+/** Disciplina dentro de um fluxo (FlowDisciplineOut do backend). */
+export type FluxoDisciplina = {
+  id: string
+  fluxo_id: string
+  disciplina_id: string
+  semestre: number
+  tipo: TipoDisciplina
+  disciplina: Disciplina | null
+  /** IDs de outras `fluxo_disciplinas` do mesmo fluxo. */
+  pre_requisitos: string[]
+  areas: Area[]
+}
+
+/** Fluxo curricular completo (FlowOut do backend). */
+export type Fluxo = {
+  id: string
+  curso_id: string
+  coordenador_id: string | null
+  nome: string
+  status: StatusFluxo
+  eh_modelo_base: boolean
+  max_creditos_semestre: number
+  disciplinas: FluxoDisciplina[]
+}
+
+/** Dados mínimos de um fluxo publicado, usados no cadastro do aluno. */
+export type FluxoResumo = {
+  id: string
+  nome: string
+}
+
+export type NovoFluxo = {
+  nome: string
+  max_creditos_semestre: number
+  eh_modelo_base: boolean
+}
+
+export type AtualizacaoFluxo = Partial<Pick<NovoFluxo, 'nome' | 'max_creditos_semestre'>>
+
+export type NovaDisciplinaDoFluxo = {
+  disciplina_id: string
+  semestre: number
+  tipo: TipoDisciplina
+}
+
+export type AtualizacaoDisciplinaDoFluxo = Partial<Pick<NovaDisciplinaDoFluxo, 'semestre' | 'tipo'>>
+
+/** Item do catálogo do aluno (GET /simulacoes/catalogo/disciplinas). */
+export type ItemCatalogo = {
+  fluxo_disciplina_id: string
+  fluxo_id: string
+  disciplina_id: string
+  semestre: number
+  tipo: TipoDisciplina
+  disciplina: Disciplina
+  pre_requisitos: string[]
+  areas: Area[]
+  progresso: StatusProgresso | null
+  prioridade: number | null
+}
