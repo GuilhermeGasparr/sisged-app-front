@@ -12,16 +12,18 @@ const inputClass =
 export function NovoFluxoForm({ onCriado }: { onCriado: (fluxoId: string) => void }) {
   const criar = useCriarFluxo()
   const [nome, setNome] = useState('')
+  const [ingresso, setIngresso] = useState('')
   const [maxCreditos, setMaxCreditos] = useState('24')
   const [modeloBase, setModeloBase] = useState(false)
 
   function enviar(event: FormEvent) {
     event.preventDefault()
     criar.mutate(
-      { nome: nome.trim(), max_creditos_semestre: Number(maxCreditos), eh_modelo_base: modeloBase },
+      { nome: nome.trim(), ingresso: ingresso.trim(), max_creditos_semestre: Number(maxCreditos), eh_modelo_base: modeloBase },
       {
         onSuccess: (fluxo) => {
           setNome('')
+          setIngresso('')
           setModeloBase(false)
           onCriado(fluxo.id)
         },
@@ -41,6 +43,18 @@ export function NovoFluxoForm({ onCriado }: { onCriado: (fluxoId: string) => voi
             maxLength={150}
             value={nome}
             onChange={(e) => setNome(e.target.value)}
+            required
+          />
+        </label>
+        <label className="space-y-1 text-xs font-semibold text-slate-600">
+          Ingresso
+          <input
+            className={`${inputClass} block w-28`}
+            placeholder="2027.1"
+            pattern="\d{4}\.[12]"
+            title="Use o formato AAAA.1 ou AAAA.2"
+            value={ingresso}
+            onChange={(e) => setIngresso(e.target.value)}
             required
           />
         </label>

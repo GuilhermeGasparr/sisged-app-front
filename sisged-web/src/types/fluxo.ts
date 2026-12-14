@@ -21,8 +21,9 @@ export type FluxoDisciplina = {
 export type Fluxo = {
   id: string
   curso_id: string
-  coordenador_id: string | null
+  criado_por_id: string | null
   nome: string
+  ingresso: string
   status: StatusFluxo
   eh_modelo_base: boolean
   max_creditos_semestre: number
@@ -37,6 +38,7 @@ export type FluxoResumo = {
 
 export type NovoFluxo = {
   nome: string
+  ingresso: string
   max_creditos_semestre: number
   eh_modelo_base: boolean
 }
