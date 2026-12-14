@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { DadosDisciplina } from '../../types/disciplina'
 import type { Fluxo } from '../../types/fluxo'
 import * as svc from './fluxos.service'
 
@@ -85,3 +86,22 @@ export const useRemoverAreaDaDisciplina = () =>
   useMutacaoDeFluxo((v: Ref & { areaId: string }) =>
     svc.removerAreaDaDisciplina(v.fluxoId, v.fluxoDisciplinaId, v.areaId),
   )
+
+/** Os fluxos embutem os dados da disciplina: recarrega o catálogo e a lista de fluxos. */
+function useMutacaoDeCatalogo<V, R>(fn: (vars: V) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: fluxosKeys.catalogoDisciplinas }),
+        qc.invalidateQueries({ queryKey: fluxosKeys.lista }),
+      ]),
+  })
+}
+
+export const useSalvarDisciplina = () =>
+  useMutacaoDeCatalogo(({ id, dados }: { id?: string; dados: DadosDisciplina }) =>
+    id ? svc.editarDisciplina(id, dados) : svc.criarDisciplina(dados),
+  )
+export const useExcluirDisciplina = () => useMutacaoDeCatalogo(svc.excluirDisciplina)

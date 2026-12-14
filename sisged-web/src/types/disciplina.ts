@@ -11,3 +11,9 @@ export type Area = {
   curso_id: string
   nome: string
 }
+
+export type DadosDisciplina = {
+  codigo: string
+  nome: string
+  creditos: number
+}

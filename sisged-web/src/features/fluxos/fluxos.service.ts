@@ -1,5 +1,5 @@
 import { api } from '../../lib/apiClient'
-import type { Area, Disciplina } from '../../types/disciplina'
+import type { Area, DadosDisciplina, Disciplina } from '../../types/disciplina'
 import type {
   AtualizacaoDisciplinaDoFluxo,
   AtualizacaoFluxo,
@@ -43,6 +43,12 @@ export const removerAreaDaDisciplina = (id: string, fluxoDisciplinaId: string, a
 
 // Catálogos do curso (só coordenador).
 export const listarCatalogoDisciplinas = () => api<Disciplina[]>(`${base}/catalogo/disciplinas`)
+export const criarDisciplina = (dados: DadosDisciplina) =>
+  api<Disciplina>(`${base}/catalogo/disciplinas`, { method: 'POST', body: dados })
+export const editarDisciplina = (id: string, dados: DadosDisciplina) =>
+  api<Disciplina>(`${base}/catalogo/disciplinas/${id}`, { method: 'PATCH', body: dados })
+export const excluirDisciplina = (id: string) =>
+  api<void>(`${base}/catalogo/disciplinas/${id}`, { method: 'DELETE' })
 export const listarCatalogoAreas = () => api<Area[]>(`${base}/catalogo/areas`)
 
 // ATENÇÃO: rota pública ainda NÃO existe no backend (GET /fluxos exige login e o aluno

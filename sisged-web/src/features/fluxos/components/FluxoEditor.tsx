@@ -18,6 +18,7 @@ import {
   useCatalogoDisciplinas,
   usePublicarFluxo,
 } from '../useFluxos'
+import { CatalogoDisciplinas } from './CatalogoDisciplinas'
 import { DisciplinaDoFluxoCard } from './DisciplinaDoFluxoCard'
 
 export const STATUS_FLUXO: Record<StatusFluxo, { label: string; tone: BadgeTone }> = {
@@ -50,6 +51,7 @@ export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
   const [disciplinaId, setDisciplinaId] = useState('')
   const [semestre, setSemestre] = useState('1')
   const [tipo, setTipo] = useState<TipoDisciplina>('OBRIGATORIA')
+  const [gerenciando, setGerenciando] = useState(false)
 
   const status = STATUS_FLUXO[fluxo.status]
   const semestres = useMemo(() => {
@@ -61,6 +63,10 @@ export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
   const noFluxo = new Set(fluxo.disciplinas.map((d) => d.disciplina_id))
   const disponiveis = (catalogo.data ?? []).filter((d) => !noFluxo.has(d.id))
 
+  // Ignora a seleção se a disciplina tiver sido excluída do catálogo.
+  const selecionada = disponiveis.some((d) => d.id === disciplinaId) ? disciplinaId : ''
+  const catalogoVazio = catalogo.data?.length === 0
+
   function salvarDados(event: FormEvent) {
     event.preventDefault()
     atualizar.mutate({ id: fluxo.id, dados: { nome: nome.trim(), max_creditos_semestre: Number(maxCreditos) } })
@@ -69,7 +75,7 @@ export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
   function adicionarDisciplina(event: FormEvent) {
     event.preventDefault()
     adicionar.mutate(
-      { fluxoId: fluxo.id, dados: { disciplina_id: disciplinaId, semestre: Number(semestre), tipo } },
+      { fluxoId: fluxo.id, dados: { disciplina_id: selecionada, semestre: Number(semestre), tipo } },
       { onSuccess: () => setDisciplinaId('') },
     )
   }
@@ -157,10 +163,20 @@ export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
       </Card>
 
       {editavel && (
-        <Card title="Adicionar disciplina">
+        <Card
+          title="Adicionar disciplina"
+          actions={
+            catalogo.data &&
+            !catalogoVazio && (
+              <ActionButton variant="secondary" aria-expanded={gerenciando} onClick={() => setGerenciando(!gerenciando)}>
+                {gerenciando ? 'Fechar catálogo' : 'Criar ou editar disciplinas'}
+              </ActionButton>
+            )
+          }
+        >
           {catalogo.error && <Alert tone="error">{getErrorMessage(catalogo.error)}</Alert>}
           {catalogo.data?.length === 0 && (
-            <EmptyState>O catálogo de disciplinas do curso está vazio. Cadastre as disciplinas no banco de dados.</EmptyState>
+            <EmptyState>O catálogo de disciplinas do curso está vazio. Crie a primeira disciplina abaixo.</EmptyState>
           )}
           {catalogo.data && catalogo.data.length > 0 && (
             <form onSubmit={adicionarDisciplina} className="flex flex-wrap items-center gap-2">
@@ -170,9 +186,9 @@ export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
                 placeholder={disponiveis.length ? 'Selecione a disciplina...' : 'Todas já estão no fluxo'}
                 options={disponiveis.map((d) => ({
                   value: d.id,
-                  label: `${d.nome} (${d.creditos ?? '?'} créd.)`,
+                  label: `${d.codigo} - ${d.nome} (${d.creditos ?? '?'} créd.)`,
                 }))}
-                value={disciplinaId}
+                value={selecionada}
                 onChange={(e) => setDisciplinaId(e.target.value)}
               />
               <CompactSelect
@@ -187,7 +203,7 @@ export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
                 value={tipo}
                 onChange={(e) => setTipo(e.target.value as TipoDisciplina)}
               />
-              <ActionButton type="submit" disabled={!disciplinaId || adicionar.isPending}>
+              <ActionButton type="submit" disabled={!selecionada || adicionar.isPending}>
                 {adicionar.isPending ? 'Adicionando...' : 'Adicionar'}
               </ActionButton>
             </form>
@@ -195,6 +211,15 @@ export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
           <div className="mt-3">
             <FormError message={errorOrNull(adicionar.error)} />
           </div>
+          {catalogo.data && (gerenciando || catalogoVazio) && (
+            <CatalogoDisciplinas
+              disciplinas={catalogo.data}
+              onCriada={(id) => {
+                setDisciplinaId(id)
+                setGerenciando(true)
+              }}
+            />
+          )}
         </Card>
       )}
 
