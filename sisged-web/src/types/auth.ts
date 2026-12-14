@@ -13,5 +13,10 @@ export type RegisterData = {
   lastName: string
   email: string
   password: string
+  /** Curso já cadastrado (aluno sempre; coordenador quando escolhe um existente). */
   courseId: string
+  /** Fluxo curricular (somente aluno). */
+  fluxoId: string
+  /** Coordenador cadastrando o curso pela primeira vez. */
+  newCourse: { nome: string; codigo: string } | null
 }

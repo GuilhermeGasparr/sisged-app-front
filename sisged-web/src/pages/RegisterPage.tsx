@@ -1,25 +1,41 @@
+import { useState } from 'react'
+import { useAuth } from '../auth/useAuth'
 import { AuthLayout } from '../components/auth/AuthLayout'
 import { AuthPanel } from '../components/auth/AuthPanel'
 import { AuthSwitchLink } from '../components/auth/AuthSwitchLink'
 import { RegisterForm } from '../components/auth/RegisterForm'
+import { useCursos } from '../features/cursos/useCursos'
+import { useFluxosPublicados } from '../features/fluxos/useFluxos'
+import { useRegistrarUsuario } from '../features/perfil/usePerfil'
+import { errorOrNull } from '../lib/errors'
 import type { RegisterData } from '../types/auth'
-import type { Course } from '../types/course'
-
-// TODO: buscar os cursos na API (TanStack Query) em vez de usar esta lista fixa.
-const COURSES: Course[] = [{ id: 'ciencia-da-computacao', name: 'Ciência da Computação' }]
-
-async function handleRegister(data: RegisterData) {
-  console.log(data)
-}
 
 export default function RegisterPage() {
+  const { signIn } = useAuth()
+  const registrar = useRegistrarUsuario()
+  const cursos = useCursos()
+
+  // Curso escolhido pelo aluno: define de quais cursos buscar os fluxos curriculares.
+  const [cursoDoAluno, setCursoDoAluno] = useState('')
+  const fluxos = useFluxosPublicados(cursoDoAluno)
+
+  async function handleRegister(data: RegisterData) {
+    await registrar.mutateAsync(data)
+    // Conta criada no backend: entra direto (o <PublicOnly> leva para a home do papel).
+    await signIn({ role: data.role, email: data.email, password: data.password, remember: true })
+  }
+
   return (
     <AuthLayout>
-      <AuthPanel
-        title="Comece sua jornada."
-        subtitle="Crie sua conta e conecte sua matriz curricular."
-      >
-        <RegisterForm courses={COURSES} onSubmit={handleRegister} />
+      <AuthPanel title="Comece sua jornada." subtitle="Crie sua conta e conecte sua matriz curricular.">
+        <RegisterForm
+          courses={cursos.data ?? []}
+          coursesStatus={{ loading: cursos.isPending, error: errorOrNull(cursos.error) }}
+          fluxos={fluxos.data ?? []}
+          fluxosStatus={{ loading: Boolean(cursoDoAluno) && fluxos.isPending, error: errorOrNull(fluxos.error) }}
+          onCourseChange={setCursoDoAluno}
+          onSubmit={handleRegister}
+        />
         <AuthSwitchLink text="Já tem uma conta?" to="/" linkLabel="Entrar →" />
       </AuthPanel>
     </AuthLayout>
