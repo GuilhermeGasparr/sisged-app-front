@@ -57,6 +57,7 @@ export const useAtualizarFluxo = () =>
   )
 export const usePublicarFluxo = () => useMutacaoDeFluxo(svc.publicarFluxo)
 export const useArquivarFluxo = () => useMutacaoDeFluxo(svc.arquivarFluxo)
+export const useDesarquivarFluxo = () => useMutacaoDeFluxo(svc.desarquivarFluxo)
 export const useDuplicarFluxo = () => useMutacaoDeFluxo((v: { id: string; nome: string; ingresso: string }) =>
   svc.duplicarFluxo(v.id, { nome: v.nome, ingresso: v.ingresso }),
 )

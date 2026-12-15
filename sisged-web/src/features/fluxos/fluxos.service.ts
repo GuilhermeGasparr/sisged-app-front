@@ -20,6 +20,7 @@ export const atualizarFluxo = (id: string, dados: AtualizacaoFluxo) =>
   api<Fluxo>(`${base}/${id}`, { method: 'PATCH', body: dados })
 export const publicarFluxo = (id: string) => api<Fluxo>(`${base}/${id}/publicar`, { method: 'POST' })
 export const arquivarFluxo = (id: string) => api<Fluxo>(`${base}/${id}/arquivar`, { method: 'POST' })
+export const desarquivarFluxo = (id: string) => api<Fluxo>(`${base}/${id}/desarquivar`, { method: 'POST' })
 export const duplicarFluxo = (id: string, dados: { nome: string; ingresso: string }) =>
   api<Fluxo>(`${base}/${id}/duplicar`, { method: 'POST', body: dados })
 export const excluirFluxo = (id: string) => api<void>(`${base}/${id}`, { method: 'DELETE' })

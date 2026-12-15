@@ -13,6 +13,7 @@ import type { Fluxo, FluxoDisciplina, StatusFluxo, TipoDisciplina } from '../../
 import {
   useAdicionarDisciplina,
   useArquivarFluxo,
+  useDesarquivarFluxo,
   useDuplicarFluxo,
   useExcluirFluxo,
   useAtualizarFluxo,
@@ -54,6 +55,7 @@ export function FluxoEditor({
   const atualizar = useAtualizarFluxo()
   const publicar = usePublicarFluxo()
   const arquivar = useArquivarFluxo()
+  const desarquivar = useDesarquivarFluxo()
   const duplicar = useDuplicarFluxo()
   const excluir = useExcluirFluxo()
   const adicionar = useAdicionarDisciplina()
@@ -103,6 +105,12 @@ export function FluxoEditor({
     if (window.confirm('Arquivar este fluxo?')) arquivar.mutate(fluxo.id)
   }
 
+  function desarquivarFluxo() {
+    if (window.confirm('Desarquivar este fluxo e devolvê-lo aos rascunhos para edição?')) {
+      desarquivar.mutate(fluxo.id)
+    }
+  }
+
   function excluirFluxo() {
     if (window.confirm(`Excluir definitivamente o rascunho "${fluxo.nome}"? Esta ação não pode ser desfeita.`)) {
       excluir.mutate(fluxo.id, { onSuccess: onDeleted })
@@ -117,8 +125,8 @@ export function FluxoEditor({
     )
   }
 
-  const ocupado = publicar.isPending || arquivar.isPending || excluir.isPending || duplicar.isPending
-  const erroStatus = errorOrNull(publicar.error ?? arquivar.error ?? excluir.error ?? duplicar.error)
+  const ocupado = publicar.isPending || arquivar.isPending || desarquivar.isPending || excluir.isPending || duplicar.isPending
+  const erroStatus = errorOrNull(publicar.error ?? arquivar.error ?? desarquivar.error ?? excluir.error ?? duplicar.error)
 
   return (
     <div className="space-y-6">
@@ -127,7 +135,6 @@ export function FluxoEditor({
           <span className="flex flex-wrap items-center gap-3">
             {fluxo.nome}
             <Badge tone={status.tone}>{status.label}</Badge>
-            {fluxo.eh_modelo_base && <Badge tone="blue">Modelo base</Badge>}
           </span>
         }
         actions={
@@ -145,9 +152,13 @@ export function FluxoEditor({
                 </ActionButton>
               </>
             )}
-            {fluxo.status !== 'ARQUIVADO' && (
+            {fluxo.status === 'ARQUIVADO' ? (
+              <ActionButton onClick={desarquivarFluxo} disabled={ocupado}>
+                {desarquivar.isPending ? 'Desarquivando...' : 'Desarquivar'}
+              </ActionButton>
+            ) : (
               <ActionButton variant="danger" onClick={arquivarFluxo} disabled={ocupado}>
-                Arquivar
+                {arquivar.isPending ? 'Arquivando...' : 'Arquivar'}
               </ActionButton>
             )}
           </div>
