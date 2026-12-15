@@ -20,6 +20,10 @@ export const atualizarFluxo = (id: string, dados: AtualizacaoFluxo) =>
   api<Fluxo>(`${base}/${id}`, { method: 'PATCH', body: dados })
 export const publicarFluxo = (id: string) => api<Fluxo>(`${base}/${id}/publicar`, { method: 'POST' })
 export const arquivarFluxo = (id: string) => api<Fluxo>(`${base}/${id}/arquivar`, { method: 'POST' })
+export const desarquivarFluxo = (id: string) => api<Fluxo>(`${base}/${id}/desarquivar`, { method: 'POST' })
+export const duplicarFluxo = (id: string, dados: { nome: string; ingresso: string }) =>
+  api<Fluxo>(`${base}/${id}/duplicar`, { method: 'POST', body: dados })
+export const excluirFluxo = (id: string) => api<void>(`${base}/${id}`, { method: 'DELETE' })
 
 export const adicionarDisciplina = (id: string, dados: NovaDisciplinaDoFluxo) =>
   api<Fluxo>(`${base}/${id}/disciplinas`, { method: 'POST', body: dados })
@@ -51,6 +55,5 @@ export const excluirDisciplina = (id: string) =>
   api<void>(`${base}/catalogo/disciplinas/${id}`, { method: 'DELETE' })
 export const listarCatalogoAreas = () => api<Area[]>(`${base}/catalogo/areas`)
 
-// ATENÇÃO: rota pública ainda NÃO existe no backend (GET /fluxos exige login e o aluno
-// precisa escolher o fluxo ANTES de ter conta). Ver SUGESTOES_PARA_O_TIME.md.
+// Cadastro do aluno: consulta pública dos fluxos publicados do curso selecionado.
 export const listarFluxosPublicados = (cursoId: string) => api<FluxoResumo[]>(`/cursos/${cursoId}/fluxos`)

@@ -13,6 +13,9 @@ import type { Fluxo, FluxoDisciplina, StatusFluxo, TipoDisciplina } from '../../
 import {
   useAdicionarDisciplina,
   useArquivarFluxo,
+  useDesarquivarFluxo,
+  useDuplicarFluxo,
+  useExcluirFluxo,
   useAtualizarFluxo,
   useCatalogoAreas,
   useCatalogoDisciplinas,
@@ -36,7 +39,15 @@ const inputClass =
   'h-9 rounded-lg border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100'
 
 /** Edita um fluxo. Use `key={fluxo.id}` ao trocar de fluxo, para reiniciar os campos. */
-export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
+export function FluxoEditor({
+  fluxo,
+  onDeleted,
+  onDuplicated,
+}: {
+  fluxo: Fluxo
+  onDeleted: () => void
+  onDuplicated: (id: string) => void
+}) {
   const editavel = fluxo.status === 'RASCUNHO'
 
   const catalogo = useCatalogoDisciplinas(editavel)
@@ -44,6 +55,9 @@ export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
   const atualizar = useAtualizarFluxo()
   const publicar = usePublicarFluxo()
   const arquivar = useArquivarFluxo()
+  const desarquivar = useDesarquivarFluxo()
+  const duplicar = useDuplicarFluxo()
+  const excluir = useExcluirFluxo()
   const adicionar = useAdicionarDisciplina()
 
   const [nome, setNome] = useState(fluxo.nome)
@@ -52,6 +66,9 @@ export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
   const [semestre, setSemestre] = useState('1')
   const [tipo, setTipo] = useState<TipoDisciplina>('OBRIGATORIA')
   const [gerenciando, setGerenciando] = useState(false)
+  const [mostrarDuplicacao, setMostrarDuplicacao] = useState(false)
+  const [novoNome, setNovoNome] = useState(`${fluxo.nome} - cópia`)
+  const [novoIngresso, setNovoIngresso] = useState('')
 
   const status = STATUS_FLUXO[fluxo.status]
   const semestres = useMemo(() => {
@@ -88,8 +105,28 @@ export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
     if (window.confirm('Arquivar este fluxo?')) arquivar.mutate(fluxo.id)
   }
 
-  const ocupado = publicar.isPending || arquivar.isPending
-  const erroStatus = errorOrNull(publicar.error ?? arquivar.error)
+  function desarquivarFluxo() {
+    if (window.confirm('Desarquivar este fluxo e devolvê-lo aos rascunhos para edição?')) {
+      desarquivar.mutate(fluxo.id)
+    }
+  }
+
+  function excluirFluxo() {
+    if (window.confirm(`Excluir definitivamente o rascunho "${fluxo.nome}"? Esta ação não pode ser desfeita.`)) {
+      excluir.mutate(fluxo.id, { onSuccess: onDeleted })
+    }
+  }
+
+  function duplicarFluxo(event: FormEvent) {
+    event.preventDefault()
+    duplicar.mutate(
+      { id: fluxo.id, nome: novoNome.trim(), ingresso: novoIngresso.trim() },
+      { onSuccess: (copia) => onDuplicated(copia.id) },
+    )
+  }
+
+  const ocupado = publicar.isPending || arquivar.isPending || desarquivar.isPending || excluir.isPending || duplicar.isPending
+  const erroStatus = errorOrNull(publicar.error ?? arquivar.error ?? desarquivar.error ?? excluir.error ?? duplicar.error)
 
   return (
     <div className="space-y-6">
@@ -98,19 +135,30 @@ export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
           <span className="flex flex-wrap items-center gap-3">
             {fluxo.nome}
             <Badge tone={status.tone}>{status.label}</Badge>
-            {fluxo.eh_modelo_base && <Badge tone="blue">Modelo base</Badge>}
           </span>
         }
         actions={
           <div className="flex gap-2">
+            <ActionButton variant="secondary" onClick={() => setMostrarDuplicacao((v) => !v)} disabled={ocupado}>
+              {mostrarDuplicacao ? 'Cancelar cópia' : 'Duplicar fluxo'}
+            </ActionButton>
             {editavel && (
-              <ActionButton onClick={publicarFluxo} disabled={ocupado}>
-                {publicar.isPending ? 'Publicando...' : 'Publicar'}
-              </ActionButton>
+              <>
+                <ActionButton variant="danger" onClick={excluirFluxo} disabled={ocupado}>
+                  {excluir.isPending ? 'Excluindo...' : 'Excluir rascunho'}
+                </ActionButton>
+                <ActionButton onClick={publicarFluxo} disabled={ocupado}>
+                  {publicar.isPending ? 'Publicando...' : 'Publicar'}
+                </ActionButton>
+              </>
             )}
-            {fluxo.status !== 'ARQUIVADO' && (
+            {fluxo.status === 'ARQUIVADO' ? (
+              <ActionButton onClick={desarquivarFluxo} disabled={ocupado}>
+                {desarquivar.isPending ? 'Desarquivando...' : 'Desarquivar'}
+              </ActionButton>
+            ) : (
               <ActionButton variant="danger" onClick={arquivarFluxo} disabled={ocupado}>
-                Arquivar
+                {arquivar.isPending ? 'Arquivando...' : 'Arquivar'}
               </ActionButton>
             )}
           </div>
@@ -118,8 +166,23 @@ export function FluxoEditor({ fluxo }: { fluxo: Fluxo }) {
       >
         {!editavel && (
           <Alert tone="info">
-            Somente fluxos em rascunho podem ser alterados. Para uma nova versão, crie outro fluxo.
+            Fluxos publicados ou arquivados são preservados. Para criar uma nova versão, duplique este fluxo e edite a cópia em rascunho.
           </Alert>
+        )}
+        {mostrarDuplicacao && (
+          <form onSubmit={duplicarFluxo} className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-blue-100 bg-blue-50/50 p-3">
+            <label className="space-y-1 text-xs font-semibold text-slate-600">
+              Nome da nova versão
+              <input className={`${inputClass} block w-64 bg-white`} minLength={3} maxLength={150} value={novoNome} onChange={(e) => setNovoNome(e.target.value)} required />
+            </label>
+            <label className="space-y-1 text-xs font-semibold text-slate-600">
+              Ingresso
+              <input className={`${inputClass} block w-28 bg-white`} placeholder="2027.1" pattern="\d{4}\.[12]" title="Use o formato AAAA.1 ou AAAA.2" value={novoIngresso} onChange={(e) => setNovoIngresso(e.target.value)} required />
+            </label>
+            <ActionButton type="submit" disabled={duplicar.isPending}>{duplicar.isPending ? 'Copiando...' : 'Criar cópia'}</ActionButton>
+            <FormError message={errorOrNull(duplicar.error)} />
+            <p className="w-full text-xs text-slate-500">A cópia será criada como rascunho, mantendo disciplinas, semestres, pré-requisitos e áreas de interesse.</p>
+          </form>
         )}
         {fluxo.status === 'PUBLICADO' && (
           <p className="mt-3 text-sm text-slate-500">

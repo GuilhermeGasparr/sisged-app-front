@@ -57,6 +57,18 @@ export const useAtualizarFluxo = () =>
   )
 export const usePublicarFluxo = () => useMutacaoDeFluxo(svc.publicarFluxo)
 export const useArquivarFluxo = () => useMutacaoDeFluxo(svc.arquivarFluxo)
+export const useDesarquivarFluxo = () => useMutacaoDeFluxo(svc.desarquivarFluxo)
+export const useDuplicarFluxo = () => useMutacaoDeFluxo((v: { id: string; nome: string; ingresso: string }) =>
+  svc.duplicarFluxo(v.id, { nome: v.nome, ingresso: v.ingresso }),
+)
+
+export const useExcluirFluxo = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: svc.excluirFluxo,
+    onSuccess: (_result, id) => qc.setQueryData<Fluxo[]>(fluxosKeys.lista, (atual) => atual?.filter((f) => f.id !== id)),
+  })
+}
 
 export const useAdicionarDisciplina = () =>
   useMutacaoDeFluxo((v: { fluxoId: string; dados: Parameters<typeof svc.adicionarDisciplina>[1] }) =>

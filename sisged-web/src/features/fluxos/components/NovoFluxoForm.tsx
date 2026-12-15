@@ -14,17 +14,15 @@ export function NovoFluxoForm({ onCriado }: { onCriado: (fluxoId: string) => voi
   const [nome, setNome] = useState('')
   const [ingresso, setIngresso] = useState('')
   const [maxCreditos, setMaxCreditos] = useState('24')
-  const [modeloBase, setModeloBase] = useState(false)
 
   function enviar(event: FormEvent) {
     event.preventDefault()
     criar.mutate(
-      { nome: nome.trim(), ingresso: ingresso.trim(), max_creditos_semestre: Number(maxCreditos), eh_modelo_base: modeloBase },
+      { nome: nome.trim(), ingresso: ingresso.trim(), max_creditos_semestre: Number(maxCreditos), eh_modelo_base: false },
       {
         onSuccess: (fluxo) => {
           setNome('')
           setIngresso('')
-          setModeloBase(false)
           onCriado(fluxo.id)
         },
       },
@@ -69,10 +67,6 @@ export function NovoFluxoForm({ onCriado }: { onCriado: (fluxoId: string) => voi
             onChange={(e) => setMaxCreditos(e.target.value)}
             required
           />
-        </label>
-        <label className="flex h-9 items-center gap-2 text-sm font-medium text-slate-700">
-          <input type="checkbox" checked={modeloBase} onChange={(e) => setModeloBase(e.target.checked)} />
-          Modelo base
         </label>
         <ActionButton type="submit" disabled={criar.isPending}>
           {criar.isPending ? 'Criando...' : 'Criar fluxo'}
