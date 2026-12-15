@@ -65,7 +65,7 @@ export default function EditorFluxosPage() {
             </div>
           )}
 
-          {selecionado && <FluxoEditor key={selecionado.id} fluxo={selecionado} />}
+          {selecionado && <FluxoEditor key={selecionado.id} fluxo={selecionado} onDeleted={() => setSelecionadoId(null)} onDuplicated={setSelecionadoId} />}
         </>
       )}
     </>
