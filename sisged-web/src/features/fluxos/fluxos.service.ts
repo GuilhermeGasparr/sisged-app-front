@@ -51,6 +51,5 @@ export const excluirDisciplina = (id: string) =>
   api<void>(`${base}/catalogo/disciplinas/${id}`, { method: 'DELETE' })
 export const listarCatalogoAreas = () => api<Area[]>(`${base}/catalogo/areas`)
 
-// ATENÇÃO: rota pública ainda NÃO existe no backend (GET /fluxos exige login e o aluno
-// precisa escolher o fluxo ANTES de ter conta). Ver SUGESTOES_PARA_O_TIME.md.
+// Cadastro do aluno: consulta pública dos fluxos publicados do curso selecionado.
 export const listarFluxosPublicados = (cursoId: string) => api<FluxoResumo[]>(`/cursos/${cursoId}/fluxos`)
