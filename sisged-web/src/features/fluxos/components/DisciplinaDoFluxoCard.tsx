@@ -56,8 +56,22 @@ export function DisciplinaDoFluxoCard({ fluxo, item, editavel, areasDoCurso }: P
   const nomePorId = new Map(fluxo.disciplinas.map((d) => [d.id, d.disciplina?.nome ?? 'Disciplina']))
   const ref = { fluxoId: fluxo.id, fluxoDisciplinaId: item.id }
 
+  // Um pré-requisito precisa estar em um semestre anterior ao da disciplina atual.
+  // Ordena alfabeticamente para facilitar a localização no seletor.
   const opcoesRequisito = fluxo.disciplinas
-    .filter((d) => d.id !== item.id && !item.pre_requisitos.includes(d.id))
+    .filter(
+      (d) =>
+        d.id !== item.id &&
+        d.semestre < item.semestre &&
+        !item.pre_requisitos.includes(d.id),
+    )
+    .sort((a, b) =>
+      (a.disciplina?.nome ?? 'Disciplina').localeCompare(
+        b.disciplina?.nome ?? 'Disciplina',
+        'pt-BR',
+        { sensitivity: 'base' },
+      ),
+    )
     .map((d) => ({ value: d.id, label: d.disciplina?.nome ?? 'Disciplina' }))
   const idsAreas = new Set(item.areas.map((a) => a.id))
   const opcoesArea = areasDoCurso.filter((a) => !idsAreas.has(a.id)).map((a) => ({ value: a.id, label: a.nome }))
