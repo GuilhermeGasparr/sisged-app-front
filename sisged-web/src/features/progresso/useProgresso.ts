@@ -1,7 +1,14 @@
+<<<<<<< HEAD
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ItemCatalogo } from '../../types/fluxo'
 import type { ProgressoLoteItem, StatusDisciplina } from '../../types/progresso'
 import { matriculasKeys } from '../matriculas/useMatriculas'
+=======
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ItemCatalogo } from '../../types/fluxo'
+import type { ProgressoLoteItem, StatusDisciplina } from '../../types/progresso'
+import { matriculasKeys } from '../matriculas/matriculas.keys'
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
 import { simulacoesKeys } from '../simulacoes/useSimulacoes'
 import * as svc from './progresso.service'
 
@@ -12,6 +19,27 @@ export const progressoKeys = {
 export const useResumoProgresso = () =>
   useQuery({ queryKey: progressoKeys.resumo, queryFn: svc.obterResumoProgresso })
 
+<<<<<<< HEAD
+=======
+export function invalidarProgresso(qc: QueryClient) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: simulacoesKeys.catalogo }),
+    qc.invalidateQueries({ queryKey: progressoKeys.resumo }),
+    // A chave da lista também é o prefixo das recomendações e validações de simulações.
+    qc.invalidateQueries({ queryKey: simulacoesKeys.lista }),
+  ])
+}
+
+function invalidarAposEdicao(qc: QueryClient) {
+  return Promise.all([
+    invalidarProgresso(qc),
+    qc.invalidateQueries({ queryKey: matriculasKeys.periodos }),
+    qc.invalidateQueries({ queryKey: matriculasKeys.todasOfertas }),
+    qc.invalidateQueries({ queryKey: matriculasKeys.todasRecomendacoes }),
+  ])
+}
+
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
 /** Calcula os IDs dependentes (transitivos) que seriam revertidos se `origemIds` deixarem de ser CONCLUIDA. */
 export function encontrarDependentesMarcados(itens: ItemCatalogo[], origemIds: Set<string>): ItemCatalogo[] {
   const dependentesPorId = new Map<string, ItemCatalogo[]>()
@@ -78,6 +106,7 @@ export function useAtualizarProgresso() {
         qc.setQueryData(simulacoesKeys.catalogo, ctx.anterior)
       }
     },
+<<<<<<< HEAD
     onSettled: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: simulacoesKeys.catalogo }),
@@ -85,6 +114,9 @@ export function useAtualizarProgresso() {
         qc.invalidateQueries({ queryKey: simulacoesKeys.lista }),
         qc.invalidateQueries({ queryKey: matriculasKeys.periodos }),
       ]),
+=======
+    onSettled: () => invalidarAposEdicao(qc),
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
   })
 }
 
@@ -136,6 +168,7 @@ export function useAtualizarProgressoLote() {
         qc.setQueryData(simulacoesKeys.catalogo, ctx.anterior)
       }
     },
+<<<<<<< HEAD
     onSettled: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: simulacoesKeys.catalogo }),
@@ -143,5 +176,8 @@ export function useAtualizarProgressoLote() {
         qc.invalidateQueries({ queryKey: simulacoesKeys.lista }),
         qc.invalidateQueries({ queryKey: matriculasKeys.periodos }),
       ]),
+=======
+    onSettled: () => invalidarAposEdicao(qc),
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
   })
 }

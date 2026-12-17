@@ -1,6 +1,7 @@
 import { LogOut } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
+import { useModoMatricula } from '../../features/matriculas/useMatriculas'
 import { Badge } from '../ui/Badge'
 import { Logo } from '../ui/Logo'
 
@@ -20,7 +21,11 @@ const NAV: Record<'ALUNO' | 'COORDENADOR', NavItem[]> = {
 
 export function AppShell() {
   const { perfil, signOut } = useAuth()
+  const modoMatricula = useModoMatricula(perfil?.papel === 'ALUNO')
   if (!perfil) return null
+
+  const matriculaAberta = perfil.papel === 'ALUNO' && Boolean(modoMatricula.data?.ativo)
+  const matriculaEnviada = modoMatricula.data?.matricula_status === 'ENVIADA'
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -29,20 +34,39 @@ export function AppShell() {
           <div className="flex items-center gap-8">
             <Logo />
             <nav className="flex gap-1">
-              {NAV[perfil.papel].map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }: { isActive: boolean }) =>
-                    `rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                      isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:text-slate-800'
-                    }`
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ))}
+              {NAV[perfil.papel].map((item) => {
+                const mostrarIndicadorMatricula = item.to === '/aluno/matricula' && matriculaAberta
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }: { isActive: boolean }) =>
+                      `inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                        isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:text-slate-800'
+                      }`
+                    }
+                  >
+                    <span>{item.label}</span>
+                    {mostrarIndicadorMatricula && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          matriculaEnviada
+                            ? 'bg-blue-100 text-blue-700'
+                            : 'bg-emerald-100 text-emerald-700'
+                        }`}
+                      >
+                        <span
+                          className={`size-1.5 rounded-full ${
+                            matriculaEnviada ? 'bg-blue-600' : 'animate-pulse bg-emerald-600'
+                          }`}
+                        />
+                        {matriculaEnviada ? 'Enviada' : 'Aberta'}
+                      </span>
+                    )}
+                  </NavLink>
+                )
+              })}
             </nav>
           </div>
 

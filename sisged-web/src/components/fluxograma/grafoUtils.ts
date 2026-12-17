@@ -328,6 +328,10 @@ export function gerarLayoutFluxograma(opts: LayoutOptions): {
       draggable: false,
       selectable: false,
       focusable: false,
+<<<<<<< HEAD
+=======
+      style: { pointerEvents: 'all' },
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
       data: {
         semestre,
         totalDisciplinas: listaCompleta.length,
@@ -358,6 +362,11 @@ export function gerarLayoutFluxograma(opts: LayoutOptions): {
         type: 'disciplina',
         position: { x, y: FIRST_NODE_Y + rowIndex * ROW_GAP_Y },
         draggable: false,
+<<<<<<< HEAD
+=======
+        selectable: true,
+        style: { pointerEvents: 'all' },
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
         data: {
           item,
           modo,

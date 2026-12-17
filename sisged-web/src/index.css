@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+<<<<<<< HEAD
+=======
+/* Garante que todos os nós customizados do React Flow aceitem cliques em seus botões internos */
+.react-flow__node {
+  pointer-events: all !important;
+}
+
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
 /* Eleva o contexto de empilhamento do nó ativo/em hover no React Flow para que tooltips não sejam encobertos por nós vizinhos */
 .react-flow__node:hover,
 .react-flow__node:focus-within {

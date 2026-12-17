@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { AuthClient } from '@supabase/supabase-js'
 
 const url = ((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '').trim()
 const anonKey = ((import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '').trim()
@@ -18,21 +18,29 @@ const isRemembered = () => localStorage.getItem(REMEMBER_KEY) === '1'
 
 const sessionStorageAdapter = {
   getItem: (key: string) => sessionStorage.getItem(key) ?? localStorage.getItem(key),
-  setItem: (key: string, value: string) =>
-    (isRemembered() ? localStorage : sessionStorage).setItem(key, value),
+  setItem: (key: string, value: string) => {
+    const remember = isRemembered()
+    const target = remember ? localStorage : sessionStorage
+    const previous = remember ? sessionStorage : localStorage
+    previous.removeItem(key)
+    target.setItem(key, value)
+  },
   removeItem: (key: string) => {
     localStorage.removeItem(key)
     sessionStorage.removeItem(key)
   },
 }
 
-// Placeholders evitam que o app quebre em branco quando o .env não existe;
-// a tela de login avisa sobre a configuração ausente.
-export const supabase = createClient(supabaseConfigured ? url : 'http://localhost', supabaseConfigured ? anonKey : 'missing-key', {
-  auth: {
+// Apenas a autenticação é acessada pelo navegador. Os dados passam pela API.
+const key = supabaseConfigured ? anonKey : 'missing-key'
+export const supabase = {
+  auth: new AuthClient({
+    url: supabaseConfigured ? `${url.replace(/\/+$/, '')}/auth/v1` : 'http://localhost/auth/v1',
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
     storage: sessionStorageAdapter,
     storageKey: 'sisged-auth',
     persistSession: true,
     autoRefreshToken: true,
-  },
-})
+    detectSessionInUrl: true,
+  }),
+}

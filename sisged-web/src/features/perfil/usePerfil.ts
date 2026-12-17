@@ -8,15 +8,19 @@ import {
 } from './perfil.service'
 
 export const perfilKeys = {
+<<<<<<< HEAD
   me: ['perfil', 'me'] as const,
+=======
+  me: (id?: string) => ['perfil', 'me', id] as const,
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
   coordenadoresPendentes: ['perfil', 'coordenadores-pendentes'] as const,
 }
 
-export function useMeuPerfil(enabled: boolean) {
+export function useMeuPerfil(userId?: string) {
   return useQuery({
-    queryKey: perfilKeys.me,
+    queryKey: perfilKeys.me(userId),
     queryFn: obterMeuPerfil,
-    enabled,
+    enabled: Boolean(userId),
     staleTime: 5 * 60 * 1000,
   })
 }

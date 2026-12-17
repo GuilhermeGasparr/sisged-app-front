@@ -1,4 +1,4 @@
-import type { NovoHorario, PeriodoMatricula, Turno } from '../types/matricula'
+import type { EstadoPeriodo, NovoHorario, PeriodoMatricula, Turno } from '../types/matricula'
 
 export const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'] as const
 export const SLOTS = ['A', 'B', 'C', 'D', 'E', 'F'] as const
@@ -80,13 +80,9 @@ export function formatarData(iso: string): string {
   return `${dia}/${mes}/${ano}`
 }
 
-function hojeISO(): string {
-  const d = new Date()
-  const mes = String(d.getMonth() + 1).padStart(2, '0')
-  const dia = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${mes}-${dia}`
-}
+export type { EstadoPeriodo } from '../types/matricula'
 
+<<<<<<< HEAD
 /** Mesma regra do backend: iniciado, não finalizado e dentro da janela de datas. */
 export function periodoEstaAberto(p: PeriodoMatricula): boolean {
   if (p.finalizado_em) return false
@@ -96,8 +92,18 @@ export function periodoEstaAberto(p: PeriodoMatricula): boolean {
 
 export type EstadoPeriodo = 'ABERTO' | 'FORA_DO_PRAZO' | 'NAO_INICIADO' | 'FINALIZADO'
 
+=======
+export function periodoEstaAberto(p: PeriodoMatricula): boolean {
+  return estadoDoPeriodo(p) === 'ABERTO'
+}
+
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
 export function estadoDoPeriodo(p: PeriodoMatricula): EstadoPeriodo {
   if (p.finalizado_em) return 'FINALIZADO'
   if (!p.iniciado) return 'NAO_INICIADO'
-  return periodoEstaAberto(p) ? 'ABERTO' : 'FORA_DO_PRAZO'
+  if (p.estado) return p.estado
+  // Compatibilidade com respostas anteriores à inclusão do estado calculado pela API.
+  const hoje = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Fortaleza' }).format(new Date())
+  if (hoje < p.data_inicio) return 'AGENDADO'
+  return hoje <= p.data_fim ? 'ABERTO' : 'FORA_DO_PRAZO'
 }

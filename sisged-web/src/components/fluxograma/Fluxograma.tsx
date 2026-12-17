@@ -92,7 +92,12 @@ function CanvasInterno({
       maxZoom={1.6}
       nodesDraggable={false}
       nodesConnectable={false}
+<<<<<<< HEAD
       elementsSelectable={false}
+=======
+      elementsSelectable={true}
+      selectNodesOnDrag={false}
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
       proOptions={{ hideAttribution: true }}
     >
       <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#cbd5e1" />

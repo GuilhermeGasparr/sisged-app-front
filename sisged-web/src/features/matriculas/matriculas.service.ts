@@ -1,10 +1,14 @@
 import { api, ApiError } from '../../lib/apiClient'
 import type {
+  AtualizacaoPeriodo,
+  EstadoModoMatricula,
   Matricula,
   NovoHorario,
   NovoPeriodo,
   Oferta,
   PeriodoMatricula,
+  RecomendacaoMatricula,
+  ResumoPeriodoMatricula,
 } from '../../types/matricula'
 
 const base = '/matriculas'
@@ -12,7 +16,13 @@ const base = '/matriculas'
 // ----- Coordenador -----
 export const criarPeriodo = (fluxoId: string, dados: NovoPeriodo) =>
   api<PeriodoMatricula>(`${base}/periodos/${fluxoId}`, { method: 'POST', body: dados })
+export const atualizarPeriodo = (periodoId: string, dados: AtualizacaoPeriodo) =>
+  api<PeriodoMatricula>(`${base}/periodos/${periodoId}`, { method: 'PATCH', body: dados })
+export const obterResumoPeriodo = (periodoId: string) =>
+  api<ResumoPeriodoMatricula>(`${base}/periodos/${periodoId}/resumo`)
 export const iniciarPeriodo = (id: string) => api<PeriodoMatricula>(`${base}/periodos/${id}/iniciar`, { method: 'PATCH' })
+export const desagendarPeriodo = (id: string) =>
+  api<PeriodoMatricula>(`${base}/periodos/${id}/desagendar`, { method: 'PATCH' })
 export const finalizarPeriodo = (id: string) =>
   api<PeriodoMatricula>(`${base}/periodos/${id}/finalizar`, { method: 'PATCH' })
 export const criarOferta = (periodoId: string, fluxoDisciplinaId: string, horarios: NovoHorario[]) =>
@@ -20,9 +30,15 @@ export const criarOferta = (periodoId: string, fluxoDisciplinaId: string, horari
     method: 'POST',
     body: { fluxo_disciplina_id: fluxoDisciplinaId, horarios },
   })
+export const atualizarOferta = (ofertaId: string, horarios: NovoHorario[]) =>
+  api<Oferta>(`${base}/ofertas/${ofertaId}`, {
+    method: 'PATCH',
+    body: { horarios },
+  })
 export const excluirOferta = (ofertaId: string) => api<void>(`${base}/ofertas/${ofertaId}`, { method: 'DELETE' })
 
 // ----- Compartilhadas -----
+export const verificarModoMatricula = () => api<EstadoModoMatricula>(`${base}/verificar-modo-matricula`)
 export const listarPeriodos = () => api<PeriodoMatricula[]>(`${base}/periodos`)
 export const listarOfertas = (periodoId: string) => api<Oferta[]>(`${base}/periodos/${periodoId}/ofertas`)
 
@@ -40,9 +56,14 @@ export async function obterMinhaMatricula(periodoId: string): Promise<Matricula 
   }
 }
 
+export const obterRecomendacaoMatricula = (periodoId: string) =>
+  api<RecomendacaoMatricula>(`${base}/periodos/${periodoId}/recomendacao`)
+export const aplicarRecomendacaoMatricula = (periodoId: string, ofertasEsperadas: string[]) =>
+  api<Matricula>(`${base}/periodos/${periodoId}/aplicar-recomendacao`, { method: 'POST', body: { ofertas_esperadas: ofertasEsperadas } })
+
 export const adicionarOferta = (periodoId: string, ofertaId: string) =>
   api<Matricula>(`${base}/periodos/${periodoId}/itens`, { method: 'POST', body: { oferta_id: ofertaId } })
 export const removerOferta = (periodoId: string, ofertaId: string) =>
   api<Matricula>(`${base}/periodos/${periodoId}/itens/${ofertaId}`, { method: 'DELETE' })
-export const enviarMatricula = (periodoId: string) =>
-  api<Matricula>(`${base}/periodos/${periodoId}/enviar`, { method: 'POST' })
+export const enviarMatricula = (periodoId: string, ofertasEsperadas: string[]) =>
+  api<Matricula>(`${base}/periodos/${periodoId}/enviar`, { method: 'POST', body: { ofertas_esperadas: ofertasEsperadas } })

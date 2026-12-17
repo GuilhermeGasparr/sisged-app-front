@@ -5,8 +5,10 @@ import type {
   AtualizacaoFluxo,
   Fluxo,
   FluxoResumo,
+  ModeloBaseResumo,
   NovaDisciplinaDoFluxo,
   NovoFluxo,
+  NovoFluxoAPartirDeModelo,
 } from '../../types/fluxo'
 
 const base = '/fluxos'
@@ -45,6 +47,11 @@ export const adicionarAreaDaDisciplina = (id: string, fluxoDisciplinaId: string,
 export const removerAreaDaDisciplina = (id: string, fluxoDisciplinaId: string, areaId: string) =>
   api<Fluxo>(`${disciplinaPath(id, fluxoDisciplinaId)}/areas/${areaId}`, { method: 'DELETE' })
 
+// Modelos Base compartilhados entre cursos (US03 / RF02).
+export const listarModelosBase = () => api<ModeloBaseResumo[]>('/fluxos-base')
+export const criarFluxoAPartirDeModelo = (modeloId: string, dados: NovoFluxoAPartirDeModelo) =>
+  api<Fluxo>(`${base}/a-partir-de-modelo/${modeloId}`, { method: 'POST', body: dados })
+
 // Catálogos do curso (só coordenador).
 export const listarCatalogoDisciplinas = () => api<Disciplina[]>(`${base}/catalogo/disciplinas`)
 export const criarDisciplina = (dados: DadosDisciplina) =>
@@ -53,7 +60,14 @@ export const editarDisciplina = (id: string, dados: DadosDisciplina) =>
   api<Disciplina>(`${base}/catalogo/disciplinas/${id}`, { method: 'PATCH', body: dados })
 export const excluirDisciplina = (id: string) =>
   api<void>(`${base}/catalogo/disciplinas/${id}`, { method: 'DELETE' })
+
 export const listarCatalogoAreas = () => api<Area[]>(`${base}/catalogo/areas`)
+export const criarArea = (nome: string) =>
+  api<Area>(`${base}/catalogo/areas`, { method: 'POST', body: { nome } })
+export const editarArea = (id: string, nome: string) =>
+  api<Area>(`${base}/catalogo/areas/${id}`, { method: 'PATCH', body: { nome } })
+export const excluirArea = (id: string) =>
+  api<void>(`${base}/catalogo/areas/${id}`, { method: 'DELETE' })
 
 // Cadastro do aluno: consulta pública dos fluxos publicados do curso selecionado.
 export const listarFluxosPublicados = (cursoId: string) => api<FluxoResumo[]>(`/cursos/${cursoId}/fluxos`)

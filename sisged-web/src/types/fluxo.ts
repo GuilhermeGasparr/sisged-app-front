@@ -46,8 +46,32 @@ export type NovoFluxo = {
 }
 
 export type AtualizacaoFluxo = Partial<
+<<<<<<< HEAD
   Pick<NovoFluxo, 'nome' | 'ingresso' | 'max_creditos_semestre' | 'creditos_optativas_minimos'>
 >
+=======
+  Pick<NovoFluxo, 'nome' | 'ingresso' | 'max_creditos_semestre' | 'creditos_optativas_minimos' | 'eh_modelo_base'>
+>
+
+export type ModeloBaseResumo = {
+  id: string
+  curso_id: string
+  curso_nome: string | null
+  curso_codigo: string | null
+  nome: string
+  ingresso: string
+  max_creditos_semestre: number
+  creditos_optativas_minimos: number
+  total_disciplinas: number
+}
+
+export type NovoFluxoAPartirDeModelo = {
+  nome: string
+  ingresso: string
+  max_creditos_semestre?: number
+  creditos_optativas_minimos?: number
+}
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
 
 export type NovaDisciplinaDoFluxo = {
   disciplina_id: string

@@ -15,6 +15,10 @@ import { useToast } from '../../../components/ui/useToast'
 import { errorOrNull, getErrorMessage } from '../../../lib/errors'
 import type { Fluxo, FluxoDisciplina, TipoDisciplina } from '../../../types/fluxo'
 import { STATUS_FLUXO } from '../fluxoConstants'
+<<<<<<< HEAD
+=======
+import { pendenciasPublicacao } from '../pendenciasPublicacao'
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
 import {
   useAdicionarDisciplina,
   useArquivarFluxo,
@@ -26,6 +30,7 @@ import {
   useExcluirFluxo,
   usePublicarFluxo,
 } from '../useFluxos'
+import { CatalogoAreas } from './CatalogoAreas'
 import { CatalogoDisciplinas } from './CatalogoDisciplinas'
 import { DisciplinaDoFluxoCard } from './DisciplinaDoFluxoCard'
 
@@ -52,7 +57,7 @@ export function FluxoEditor({
   const toast = useToast()
 
   const catalogo = useCatalogoDisciplinas(editavel)
-  const areas = useCatalogoAreas(editavel)
+  const areas = useCatalogoAreas(true)
   const atualizar = useAtualizarFluxo()
   const publicar = usePublicarFluxo()
   const arquivar = useArquivarFluxo()
@@ -65,10 +70,15 @@ export function FluxoEditor({
   const [ingresso, setIngresso] = useState(fluxo.ingresso)
   const [maxCreditos, setMaxCreditos] = useState(String(fluxo.max_creditos_semestre))
   const [minOptativas, setMinOptativas] = useState(String(fluxo.creditos_optativas_minimos ?? 0))
+<<<<<<< HEAD
+=======
+  const [ehModeloBase, setEhModeloBase] = useState(fluxo.eh_modelo_base)
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
   const [disciplinaId, setDisciplinaId] = useState('')
   const [semestre, setSemestre] = useState('1')
   const [tipo, setTipo] = useState<TipoDisciplina>('OBRIGATORIA')
   const [gerenciando, setGerenciando] = useState(false)
+  const [gerenciandoAreas, setGerenciandoAreas] = useState(false)
   const [mostrarDuplicacao, setMostrarDuplicacao] = useState(false)
   const [novoNome, setNovoNome] = useState(`${fluxo.nome} - cópia`)
   const [novoIngresso, setNovoIngresso] = useState('')
@@ -129,6 +139,10 @@ export function FluxoEditor({
           ingresso: ingresso.trim(),
           max_creditos_semestre: Number(maxCreditos),
           creditos_optativas_minimos: Number(minOptativas),
+<<<<<<< HEAD
+=======
+          eh_modelo_base: ehModeloBase,
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
         },
       },
       { onSuccess: () => toast.success('Dados do fluxo atualizados.') },
@@ -152,6 +166,13 @@ export function FluxoEditor({
   function executarConfirmacao() {
     limparErros()
     if (confirmacao === 'publicar') {
+<<<<<<< HEAD
+=======
+      if (bloquearPublicacao) {
+        setConfirmacao(null)
+        return
+      }
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
       publicar.mutate(fluxo.id, {
         onSuccess: () => {
           setConfirmacao(null)
@@ -207,6 +228,19 @@ export function FluxoEditor({
   const ocupado = publicar.isPending || arquivar.isPending || desarquivar.isPending || excluir.isPending || duplicar.isPending
   const erroStatus = errorOrNull(publicar.error ?? arquivar.error ?? desarquivar.error ?? excluir.error ?? duplicar.error)
 
+<<<<<<< HEAD
+=======
+  const dadosAlterados =
+    nome.trim() !== fluxo.nome ||
+    ingresso.trim() !== fluxo.ingresso ||
+    Number(maxCreditos) !== fluxo.max_creditos_semestre ||
+    minOptativas === '' ||
+    Number(minOptativas) !== (fluxo.creditos_optativas_minimos ?? 0) ||
+    ehModeloBase !== fluxo.eh_modelo_base
+  const pendencias = editavel ? pendenciasPublicacao(fluxo) : []
+  const bloquearPublicacao = ocupado || atualizar.isPending || adicionar.isPending || dadosAlterados || pendencias.length > 0
+
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
   const modalConfig = {
     publicar: {
       title: 'Publicar fluxo curricular',
@@ -245,6 +279,10 @@ export function FluxoEditor({
             {fluxo.nome}
             <Badge tone={status.tone}>{status.label}</Badge>
             <Badge>{fluxo.ingresso}</Badge>
+<<<<<<< HEAD
+=======
+            {fluxo.eh_modelo_base && <Badge tone="amber">Modelo Base</Badge>}
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
           </span>
         }
         actions={
@@ -257,7 +295,11 @@ export function FluxoEditor({
                 <ActionButton variant="danger" onClick={() => setConfirmacao('excluir')} disabled={ocupado}>
                   {excluir.isPending ? 'Excluindo...' : 'Excluir rascunho'}
                 </ActionButton>
+<<<<<<< HEAD
                 <ActionButton onClick={() => setConfirmacao('publicar')} disabled={ocupado}>
+=======
+                <ActionButton onClick={() => setConfirmacao('publicar')} disabled={bloquearPublicacao}>
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
                   {publicar.isPending ? 'Publicando...' : 'Publicar'}
                 </ActionButton>
               </>
@@ -279,6 +321,15 @@ export function FluxoEditor({
             Fluxos publicados ou arquivados são preservados. Para criar uma nova versão, duplique este fluxo e edite a cópia em rascunho.
           </Alert>
         )}
+        {editavel && (dadosAlterados || pendencias.length > 0) && (
+          <Alert tone="warning">
+            <p className="font-semibold">Antes de publicar</p>
+            <ul className="mt-1 list-disc pl-5">
+              {dadosAlterados && <li>Salve os dados alterados para atualizar as regras do fluxo.</li>}
+              {pendencias.map((texto) => <li key={texto}>{texto}</li>)}
+            </ul>
+          </Alert>
+        )}
         {mostrarDuplicacao && (
           <form onSubmit={duplicarFluxo} className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-blue-100 bg-blue-50/50 p-3">
             <label className="space-y-1 text-xs font-semibold text-slate-600">
@@ -296,7 +347,13 @@ export function FluxoEditor({
         )}
         {fluxo.status === 'PUBLICADO' && (
           <p className="mt-3 text-sm text-slate-500">
+<<<<<<< HEAD
             Este fluxo já pode ser usado para períodos de matrícula (menu "Modo matrícula").
+=======
+            {fluxo.eh_modelo_base
+              ? 'Este fluxo está publicado como Modelo Base reutilizável para criação de novas matrizes.'
+              : 'Este fluxo já pode ser usado para períodos de matrícula (menu "Modo matrícula").'}
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
             {' '}Limite: <strong>{fluxo.max_creditos_semestre} créd./sem.</strong>
             {fluxo.creditos_optativas_minimos > 0 && (
               <> · Mín. optativas: <strong>{fluxo.creditos_optativas_minimos} créd.</strong></>
@@ -353,6 +410,18 @@ export function FluxoEditor({
                 required
               />
             </label>
+<<<<<<< HEAD
+=======
+            <label className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={ehModeloBase}
+                onChange={(e) => setEhModeloBase(e.target.checked)}
+                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              />
+              Modelo Base
+            </label>
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
             <ActionButton type="submit" variant="secondary" disabled={atualizar.isPending}>
               {atualizar.isPending ? 'Salvando...' : 'Salvar dados'}
             </ActionButton>
@@ -367,12 +436,20 @@ export function FluxoEditor({
         <Card
           title="Adicionar disciplina"
           actions={
-            catalogo.data &&
-            !catalogoVazio && (
-              <ActionButton variant="secondary" aria-expanded={gerenciando} onClick={() => setGerenciando(!gerenciando)}>
-                {gerenciando ? 'Fechar catálogo' : 'Criar ou editar disciplinas'}
+            <div className="flex flex-wrap gap-2">
+              <ActionButton
+                variant="secondary"
+                aria-expanded={gerenciandoAreas}
+                onClick={() => setGerenciandoAreas((v) => !v)}
+              >
+                {gerenciandoAreas ? 'Fechar áreas' : 'Gerenciar áreas de interesse'}
               </ActionButton>
-            )
+              {catalogo.data && !catalogoVazio && (
+                <ActionButton variant="secondary" aria-expanded={gerenciando} onClick={() => setGerenciando(!gerenciando)}>
+                  {gerenciando ? 'Fechar catálogo' : 'Criar ou editar disciplinas'}
+                </ActionButton>
+              )}
+            </div>
           }
         >
           {catalogo.error && <Alert tone="error">{getErrorMessage(catalogo.error)}</Alert>}
@@ -421,6 +498,7 @@ export function FluxoEditor({
               }}
             />
           )}
+          {gerenciandoAreas && <CatalogoAreas areas={areas.data ?? []} />}
         </Card>
       )}
 

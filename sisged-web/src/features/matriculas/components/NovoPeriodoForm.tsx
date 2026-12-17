@@ -21,8 +21,8 @@ export function NovoPeriodoForm() {
   const [inicio, setInicio] = useState('')
   const [fim, setFim] = useState('')
 
-  // O backend só aceita criar período em fluxo publicado.
-  const publicados = (fluxos.data ?? []).filter((f) => f.status === 'PUBLICADO')
+  // O backend só aceita criar período em fluxo publicado que não seja Modelo Base.
+  const publicados = (fluxos.data ?? []).filter((f) => f.status === 'PUBLICADO' && !f.eh_modelo_base)
 
   function enviar(event: FormEvent) {
     event.preventDefault()

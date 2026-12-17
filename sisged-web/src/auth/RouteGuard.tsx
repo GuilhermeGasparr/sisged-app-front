@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createQueryClient } from '../lib/queryClient'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Spinner } from '../components/ui/Spinner'
 import type { UserRole } from '../types/auth'
@@ -12,6 +15,13 @@ function FullScreenSpinner() {
   )
 }
 
+// Uma requisição antiga, inclusive uma mutação ainda em voo, só pode atualizar
+// o cache da conta que a iniciou. Trocar de conta também descarta o estado das telas.
+function PrivateRoutes() {
+  const [client] = useState(createQueryClient)
+  return <QueryClientProvider client={client}><Outlet /></QueryClientProvider>
+}
+
 /** Exige sessão; com `role`, bloqueia a tela para o outro papel. */
 export function RequireAuth({ role }: { role?: UserRole }) {
   const { status, perfil } = useAuth()
@@ -24,7 +34,7 @@ export function RequireAuth({ role }: { role?: UserRole }) {
   if (role && papelParaRole(perfil.papel) !== role) {
     return <Navigate to={homePath(perfil.papel)} replace />
   }
-  return <Outlet />
+  return <PrivateRoutes key={perfil.id} />
 }
 
 /** Telas de login/cadastro: quem já está logado vai direto para a própria home. */

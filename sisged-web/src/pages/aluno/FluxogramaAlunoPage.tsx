@@ -1,5 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
+<<<<<<< HEAD
 import { CheckCheck, Columns3, Lock, Network, RotateCcw, Sparkles } from 'lucide-react'
+=======
+import { CheckCheck, Columns3, Flame, Lock, Network, RotateCcw, Sparkles } from 'lucide-react'
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
 import { Fluxograma } from '../../components/fluxograma/Fluxograma'
 import {
   adaptarCatalogoParaGrafo,
@@ -22,11 +26,16 @@ import {
   useAdicionarFoco,
   useAreas,
   useCatalogo,
+  useConclusaoDisciplina,
   useDefinirPrioridade,
   useFocos,
+  useMelhorCaminho,
+  usePreferenciaArea,
   useRemoverFoco,
   useRemoverPrioridade,
 } from '../../features/simulacoes/useSimulacoes'
+import { PainelRecomendacaoFluxo } from '../../features/simulacoes/components/PainelRecomendacaoFluxo'
+import type { ModoOverlayFluxo } from '../../features/simulacoes/components/PainelRecomendacaoFluxo'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import type { BadgeTone } from '../../components/ui/Badge'
@@ -80,10 +89,56 @@ export default function FluxogramaAlunoPage() {
   const toast = useToast()
 
   const [visualizacao, setVisualizacao] = useState<'grafo' | 'colunas'>('grafo')
+<<<<<<< HEAD
+=======
+  const [modoOverlay, setModoOverlay] = useState<ModoOverlayFluxo>('nenhum')
+  const [alvoDisciplinaId, setAlvoDisciplinaId] = useState('')
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
   const [bloqueio, setBloqueio] = useState<BloqueioInfo | null>(null)
   const [cascata, setCascata] = useState<CascataInfo | null>(null)
 
   const itens = useMemo(() => catalogo.data ?? [], [catalogo.data])
+<<<<<<< HEAD
+=======
+  const melhorCaminho = useMelhorCaminho(itens.length > 0)
+  const preferenciaArea = usePreferenciaArea(modoOverlay === 'preferencia_area' && itens.length > 0)
+  const conclusaoDisciplina = useConclusaoDisciplina(
+    alvoDisciplinaId,
+    modoOverlay === 'conclusao_disciplina' && itens.length > 0,
+  )
+
+  const recomendacaoPorId = useMemo(() => {
+    const semestresAtivos =
+      modoOverlay === 'melhor_caminho'
+        ? melhorCaminho.data?.semestres
+        : modoOverlay === 'preferencia_area'
+          ? preferenciaArea.data?.semestres
+          : modoOverlay === 'conclusao_disciplina'
+            ? conclusaoDisciplina.data?.trilha_ate_alvo
+            : undefined
+    if (!semestresAtivos || semestresAtivos.length === 0) return undefined
+    const mapa = new Map<string, number>()
+    for (const sem of semestresAtivos) {
+      for (const disc of sem.disciplinas) {
+        mapa.set(disc.fluxo_disciplina_id, sem.semestre_recomendado)
+      }
+    }
+    return mapa
+  }, [modoOverlay, melhorCaminho.data, preferenciaArea.data, conclusaoDisciplina.data])
+
+  const caminhoCriticoIds = useMemo(() => {
+    if (modoOverlay === 'melhor_caminho' && melhorCaminho.data) {
+      return new Set(melhorCaminho.data.caminho_critico_ids)
+    }
+    if (modoOverlay === 'preferencia_area' && preferenciaArea.data) {
+      return new Set(preferenciaArea.data.caminho_critico_ids)
+    }
+    if (modoOverlay === 'conclusao_disciplina' && conclusaoDisciplina.data?.eh_caminho_critico) {
+      return new Set([conclusaoDisciplina.data.disciplina_alvo.fluxo_disciplina_id])
+    }
+    return undefined
+  }, [modoOverlay, melhorCaminho.data, preferenciaArea.data, conclusaoDisciplina.data])
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
   const itensGrafo = useMemo(() => adaptarCatalogoParaGrafo(itens), [itens])
   const optativasDesbloqueadas = useMemo(() => calcularOptativasDesbloqueadas(itensGrafo), [itensGrafo])
   const porId = useMemo(() => new Map(itens.map((i) => [i.fluxo_disciplina_id, i])), [itens])
@@ -421,6 +476,22 @@ export default function FluxogramaAlunoPage() {
       {catalogo.data && (
         <>
           <ProgressoBarraCard itens={itens} resumo={resumo.data} />
+<<<<<<< HEAD
+=======
+
+          {itens.length > 0 && (
+            <PainelRecomendacaoFluxo
+              itens={itens}
+              modoAtivo={modoOverlay}
+              alvoDisciplinaId={alvoDisciplinaId}
+              melhorCaminho={melhorCaminho}
+              preferenciaArea={preferenciaArea}
+              conclusaoDisciplina={conclusaoDisciplina}
+              onMudarModo={setModoOverlay}
+              onMudarAlvoDisciplina={setAlvoDisciplinaId}
+            />
+          )}
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
 
           <Card title="Áreas de interesse">
             <p className="mb-3 text-sm text-slate-500">
@@ -461,6 +532,11 @@ export default function FluxogramaAlunoPage() {
               areas={areas.data ?? []}
               modo="aluno"
               maxCreditosSemestre={resumo.data?.max_creditos_semestre}
+<<<<<<< HEAD
+=======
+              recomendacaoPorId={recomendacaoPorId}
+              caminhoCriticoIds={caminhoCriticoIds}
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
               desabilitadaMutacao={salvandoProgresso}
               onMudarStatus={handleMudarStatusPorId}
               onMudarPrioridade={handleMudarPrioridadePorId}
@@ -516,6 +592,11 @@ export default function FluxogramaAlunoPage() {
                         const bloqueada = !item.progresso && pendentes.length > 0
                         const optativasLiberadas = optativasDesbloqueadas.get(item.fluxo_disciplina_id) ?? []
                         const optativa = item.tipo === 'OPTATIVA'
+<<<<<<< HEAD
+=======
+                        const semRecomendado = recomendacaoPorId?.get(item.fluxo_disciplina_id)
+                        const ehCritica = caminhoCriticoIds?.has(item.fluxo_disciplina_id) ?? false
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
 
                         const borderClass =
                           item.progresso === 'CONCLUIDA'
@@ -531,7 +612,11 @@ export default function FluxogramaAlunoPage() {
                             key={item.fluxo_disciplina_id}
                             className={`relative space-y-3 rounded-xl border-2 p-4 shadow-sm transition ${
                               optativa ? 'border-dashed' : 'border-solid'
+<<<<<<< HEAD
                             } ${borderClass}`}
+=======
+                            } ${borderClass} ${semRecomendado !== undefined ? 'ring-2 ring-indigo-500 ring-offset-1' : ''}`}
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
                           >
                             {optativasLiberadas.length > 0 && (
                               <div className="group/opt absolute -right-2 -top-2 z-10">
@@ -582,6 +667,20 @@ export default function FluxogramaAlunoPage() {
                                   {a.nome}
                                 </Badge>
                               ))}
+<<<<<<< HEAD
+=======
+                              {semRecomendado !== undefined && (
+                                <span className="rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                                  Rec. Sem. +{semRecomendado}
+                                </span>
+                              )}
+                              {ehCritica && (
+                                <span className="inline-flex items-center gap-0.5 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                                  <Flame size={10} />
+                                  Crítica
+                                </span>
+                              )}
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
                             </div>
 
                             {item.pre_requisitos.length > 0 && (

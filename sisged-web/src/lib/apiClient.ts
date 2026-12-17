@@ -17,7 +17,7 @@ export class ApiError extends Error {
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
-  query?: Record<string, string | undefined>
+  query?: Record<string, string | string[] | undefined>
 }
 
 const FALLBACK_MESSAGES: Record<number, string> = {
@@ -61,7 +61,17 @@ export async function api<T>(path: string, { method = 'GET', body, query }: Requ
 
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query ?? {})) {
+<<<<<<< HEAD
     if (value !== undefined && value !== '') params.set(key, value)
+=======
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item !== '') params.append(key, item)
+      }
+    } else if (value !== undefined && value !== '') {
+      params.set(key, value)
+    }
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
   }
   const qs = params.toString()
   const url = `${BASE_URL}${path}${qs ? `?${qs}` : ''}`
@@ -85,7 +95,14 @@ export async function api<T>(path: string, { method = 'GET', body, query }: Requ
         : null
     const detail = formatDetail(rawDetail)
 
+<<<<<<< HEAD
     if (response.status === 401 && token) await supabase.auth.signOut()
+=======
+    if (response.status === 401 && token) {
+      const current = await supabase.auth.getSession()
+      if (current.data.session?.access_token === token) await supabase.auth.signOut({ scope: 'local' })
+    }
+>>>>>>> 6a8c3dade94243b0ec6f4de3b6544726f1827316
 
     throw new ApiError(
       response.status,
