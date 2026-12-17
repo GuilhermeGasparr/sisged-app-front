@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { ActionButton } from '../../../components/ui/ActionButton'
 import { FormError } from '../../../components/ui/FormError'
+import { ConfirmModal } from '../../../components/ui/Modal'
+import { useToast } from '../../../components/ui/useToast'
 import { errorOrNull } from '../../../lib/errors'
 import type { Disciplina } from '../../../types/disciplina'
 import { useExcluirDisciplina, useSalvarDisciplina } from '../useFluxos'
@@ -15,8 +17,10 @@ type Props = { disciplinas: Disciplina[]; onCriada: (id: string) => void }
 export function CatalogoDisciplinas({ disciplinas, onCriada }: Props) {
   const salvar = useSalvarDisciplina()
   const excluir = useExcluirDisciplina()
+  const toast = useToast()
   const [editandoId, setEditandoId] = useState<string>()
   const [campos, setCampos] = useState(VAZIO)
+  const [paraExcluir, setParaExcluir] = useState<Disciplina | null>(null)
 
   function preencher(d?: Disciplina) {
     salvar.reset()
@@ -35,6 +39,7 @@ export function CatalogoDisciplinas({ disciplinas, onCriada }: Props) {
       },
       {
         onSuccess: (disciplina) => {
+          toast.success(editandoId ? 'Disciplina atualizada.' : `Disciplina "${disciplina.nome}" criada no catálogo.`)
           if (!editandoId) onCriada(disciplina.id)
           preencher()
         },
@@ -42,10 +47,18 @@ export function CatalogoDisciplinas({ disciplinas, onCriada }: Props) {
     )
   }
 
-  function remover(d: Disciplina) {
-    if (!window.confirm(`Excluir "${d.nome}" do catálogo do curso?`)) return
+  function confirmarExclusao() {
+    if (!paraExcluir) return
+    const alvo = paraExcluir
     salvar.reset()
-    excluir.mutate(d.id, { onSuccess: () => d.id === editandoId && preencher() })
+    excluir.mutate(alvo.id, {
+      onSuccess: () => {
+        setParaExcluir(null)
+        toast.success(`Disciplina "${alvo.nome}" removida do catálogo.`)
+        if (alvo.id === editandoId) preencher()
+      },
+      onError: () => setParaExcluir(null),
+    })
   }
 
   const ocupado = salvar.isPending || excluir.isPending
@@ -110,12 +123,23 @@ export function CatalogoDisciplinas({ disciplinas, onCriada }: Props) {
             <ActionButton variant="secondary" onClick={() => preencher(d)} disabled={ocupado}>
               Editar
             </ActionButton>
-            <ActionButton variant="danger" onClick={() => remover(d)} disabled={ocupado}>
+            <ActionButton variant="danger" onClick={() => setParaExcluir(d)} disabled={ocupado}>
               Excluir
             </ActionButton>
           </li>
         ))}
       </ul>
+
+      <ConfirmModal
+        open={Boolean(paraExcluir)}
+        title="Excluir disciplina do catálogo"
+        message={`Excluir "${paraExcluir?.nome ?? ''}" do catálogo do curso?`}
+        confirmLabel="Excluir"
+        variant="danger"
+        loading={excluir.isPending}
+        onConfirm={confirmarExclusao}
+        onCancel={() => setParaExcluir(null)}
+      />
     </div>
   )
 }

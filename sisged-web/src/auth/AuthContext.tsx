@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { Session } from '@supabase/supabase-js'
@@ -30,14 +30,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // para a tela de login não redirecionar antes da validação terminar.
   const [validating, setValidating] = useState(false)
 
-  const perfilQuery = useMeuPerfil(Boolean(session))
+  const account = useRef<string | undefined>(undefined)
+  const perfilQuery = useMeuPerfil(session?.user.id)
 
   useEffect(() => {
     // Obs.: dentro deste callback não chamamos outras funções do supabase.auth (risco de deadlock).
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'SIGNED_OUT' || account.current !== next?.user.id) queryClient.clear()
+      account.current = next?.user.id
       setSession(next)
       setInitializing(false)
-      if (event === 'SIGNED_OUT') queryClient.clear()
     })
     return () => data.subscription.unsubscribe()
   }, [queryClient])
@@ -45,25 +47,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     async ({ role, email, password, remember }: LoginCredentials) => {
       setValidating(true)
+      let signedInUser: string | undefined
       try {
         setRememberSession(remember)
-        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) throw new Error(traduzirErroAuth(error.message))
+        signedInUser = data.user.id
 
         const perfil = await queryClient.fetchQuery({
-          queryKey: perfilKeys.me,
+          queryKey: perfilKeys.me(data.user.id),
           queryFn: obterMeuPerfil,
           staleTime: 0,
         })
 
+        if (account.current !== data.user.id || perfil.id !== data.user.id) {
+          throw new Error('A sessão mudou durante o login. Entre novamente.')
+        }
         if (papelParaRole(perfil.papel) !== role) {
-          await supabase.auth.signOut()
           const real = perfil.papel === 'ALUNO' ? 'estudante' : 'coordenador'
           throw new Error(`Esta conta é de ${real}. Selecione o perfil correto e tente novamente.`)
         }
       } catch (err) {
-        await supabase.auth.signOut()
-        throw new Error(getErrorMessage(err))
+        if (signedInUser && account.current === signedInUser) {
+          await supabase.auth.signOut({ scope: 'local' })
+        }
+        throw new Error(getErrorMessage(err), { cause: err })
       } finally {
         setValidating(false)
       }
@@ -76,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthContextValue>(() => {
-    const perfil = session ? (perfilQuery.data ?? null) : null
+    const perfil = session && perfilQuery.data?.id === session.user.id ? perfilQuery.data : null
 
     let status: AuthStatus
     if (initializing) status = 'loading'

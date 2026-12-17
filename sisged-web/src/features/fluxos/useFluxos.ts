@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DadosDisciplina } from '../../types/disciplina'
-import type { Fluxo } from '../../types/fluxo'
+import type { Fluxo, NovoFluxoAPartirDeModelo } from '../../types/fluxo'
+import { simulacoesKeys } from '../simulacoes/useSimulacoes'
 import * as svc from './fluxos.service'
 
 export const fluxosKeys = {
   lista: ['fluxos'] as const,
+  modelosBase: ['fluxos-base'] as const,
   catalogoDisciplinas: ['fluxos-catalogo', 'disciplinas'] as const,
   catalogoAreas: ['fluxos-catalogo', 'areas'] as const,
   publicados: (cursoId: string) => ['fluxos-publicados', cursoId] as const,
@@ -17,6 +19,9 @@ export const fluxosKeys = {
  */
 export const useFluxos = (enabled = true) =>
   useQuery({ queryKey: fluxosKeys.lista, queryFn: svc.listarFluxos, enabled, staleTime: 2 * 60 * 1000 })
+
+export const useModelosBase = (enabled = true) =>
+  useQuery({ queryKey: fluxosKeys.modelosBase, queryFn: svc.listarModelosBase, enabled })
 
 export const useCatalogoDisciplinas = (enabled = true) =>
   useQuery({ queryKey: fluxosKeys.catalogoDisciplinas, queryFn: svc.listarCatalogoDisciplinas, enabled })
@@ -33,7 +38,7 @@ export const useFluxosPublicados = (cursoId: string) =>
   })
 
 /** Toda mutação de fluxo devolve o fluxo atualizado: substituímos/anexamos no cache. */
-function useMutacaoDeFluxo<V>(fn: (vars: V) => Promise<Fluxo>) {
+function useMutacaoDeFluxo<V>(fn: (vars: V) => Promise<Fluxo>, invalidateBaseTemplates = false) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
@@ -44,6 +49,9 @@ function useMutacaoDeFluxo<V>(fn: (vars: V) => Promise<Fluxo>) {
           ? atual.map((f) => (f.id === fluxo.id ? fluxo : f))
           : [...atual, fluxo]
       })
+      if (invalidateBaseTemplates || fluxo.eh_modelo_base) {
+        void qc.invalidateQueries({ queryKey: fluxosKeys.modelosBase })
+      }
     },
   })
 }
@@ -51,22 +59,46 @@ function useMutacaoDeFluxo<V>(fn: (vars: V) => Promise<Fluxo>) {
 type Ref = { fluxoId: string; fluxoDisciplinaId: string }
 
 export const useCriarFluxo = () => useMutacaoDeFluxo(svc.criarFluxo)
+
+export function useCriarFluxoAPartirDeModelo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { modeloId: string; dados: NovoFluxoAPartirDeModelo }) =>
+      svc.criarFluxoAPartirDeModelo(v.modeloId, v.dados),
+    onSuccess: (fluxo) => {
+      qc.setQueryData<Fluxo[]>(fluxosKeys.lista, (atual) => {
+        if (!atual) return atual
+        return atual.some((f) => f.id === fluxo.id)
+          ? atual.map((f) => (f.id === fluxo.id ? fluxo : f))
+          : [...atual, fluxo]
+      })
+      void Promise.all([
+        qc.invalidateQueries({ queryKey: fluxosKeys.catalogoDisciplinas }),
+        qc.invalidateQueries({ queryKey: fluxosKeys.catalogoAreas }),
+      ])
+    },
+  })
+}
+
 export const useAtualizarFluxo = () =>
-  useMutacaoDeFluxo((v: { id: string; dados: Parameters<typeof svc.atualizarFluxo>[1] }) =>
-    svc.atualizarFluxo(v.id, v.dados),
+  useMutacaoDeFluxo(
+    (v: { id: string; dados: Parameters<typeof svc.atualizarFluxo>[1] }) => svc.atualizarFluxo(v.id, v.dados),
+    true,
   )
-export const usePublicarFluxo = () => useMutacaoDeFluxo(svc.publicarFluxo)
-export const useArquivarFluxo = () => useMutacaoDeFluxo(svc.arquivarFluxo)
-export const useDesarquivarFluxo = () => useMutacaoDeFluxo(svc.desarquivarFluxo)
-export const useDuplicarFluxo = () => useMutacaoDeFluxo((v: { id: string; nome: string; ingresso: string }) =>
-  svc.duplicarFluxo(v.id, { nome: v.nome, ingresso: v.ingresso }),
-)
+export const usePublicarFluxo = () => useMutacaoDeFluxo(svc.publicarFluxo, true)
+export const useArquivarFluxo = () => useMutacaoDeFluxo(svc.arquivarFluxo, true)
+export const useDesarquivarFluxo = () => useMutacaoDeFluxo(svc.desarquivarFluxo, true)
+export const useDuplicarFluxo = () =>
+  useMutacaoDeFluxo((v: { id: string; nome: string; ingresso: string }) =>
+    svc.duplicarFluxo(v.id, { nome: v.nome, ingresso: v.ingresso }),
+  )
 
 export const useExcluirFluxo = () => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: svc.excluirFluxo,
-    onSuccess: (_result, id) => qc.setQueryData<Fluxo[]>(fluxosKeys.lista, (atual) => atual?.filter((f) => f.id !== id)),
+    onSuccess: (_result, id) =>
+      qc.setQueryData<Fluxo[]>(fluxosKeys.lista, (atual) => atual?.filter((f) => f.id !== id)),
   })
 }
 
@@ -117,3 +149,22 @@ export const useSalvarDisciplina = () =>
     id ? svc.editarDisciplina(id, dados) : svc.criarDisciplina(dados),
   )
 export const useExcluirDisciplina = () => useMutacaoDeCatalogo(svc.excluirDisciplina)
+
+function useMutacaoDeArea<V, R>(fn: (vars: V) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: fluxosKeys.catalogoAreas }),
+        qc.invalidateQueries({ queryKey: fluxosKeys.lista }),
+        qc.invalidateQueries({ queryKey: simulacoesKeys.areas }),
+      ]),
+  })
+}
+
+export const useSalvarArea = () =>
+  useMutacaoDeArea(({ id, nome }: { id?: string; nome: string }) =>
+    id ? svc.editarArea(id, nome) : svc.criarArea(nome),
+  )
+export const useExcluirArea = () => useMutacaoDeArea(svc.excluirArea)

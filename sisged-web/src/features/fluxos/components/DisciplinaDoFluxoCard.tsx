@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { X } from 'lucide-react'
 import { ActionButton } from '../../../components/ui/ActionButton'
 import { Badge } from '../../../components/ui/Badge'
 import { CompactSelect } from '../../../components/ui/CompactSelect'
 import { FormError } from '../../../components/ui/FormError'
+import { ConfirmModal } from '../../../components/ui/Modal'
 import { errorOrNull } from '../../../lib/errors'
 import type { Area } from '../../../types/disciplina'
 import type { Fluxo, FluxoDisciplina, TipoDisciplina } from '../../../types/fluxo'
@@ -41,6 +43,7 @@ function Chip({ children, onRemove, label }: { children: string; onRemove?: () =
 }
 
 export function DisciplinaDoFluxoCard({ fluxo, item, editavel, areasDoCurso }: Props) {
+  const [confirmarRemocao, setConfirmarRemocao] = useState(false)
   const atualizar = useAtualizarDisciplina()
   const remover = useRemoverDisciplina()
   const addRequisito = useAdicionarPreRequisito()
@@ -56,8 +59,6 @@ export function DisciplinaDoFluxoCard({ fluxo, item, editavel, areasDoCurso }: P
   const nomePorId = new Map(fluxo.disciplinas.map((d) => [d.id, d.disciplina?.nome ?? 'Disciplina']))
   const ref = { fluxoId: fluxo.id, fluxoDisciplinaId: item.id }
 
-  // Um pré-requisito precisa estar em um semestre anterior ao da disciplina atual.
-  // Ordena alfabeticamente para facilitar a localização no seletor.
   const opcoesRequisito = fluxo.disciplinas
     .filter(
       (d) =>
@@ -75,7 +76,7 @@ export function DisciplinaDoFluxoCard({ fluxo, item, editavel, areasDoCurso }: P
     .map((d) => ({ value: d.id, label: d.disciplina?.nome ?? 'Disciplina' }))
   const idsAreas = new Set(item.areas.map((a) => a.id))
   const opcoesArea = areasDoCurso.filter((a) => !idsAreas.has(a.id)).map((a) => ({ value: a.id, label: a.nome }))
-  const semestres = Array.from({ length: Math.max(12, item.semestre) }, (_, i) => ({
+  const semestres = Array.from({ length: Math.min(30, Math.max(12, item.semestre + 2)) }, (_, i) => ({
     value: String(i + 1),
     label: `${i + 1}º sem.`,
   }))
@@ -94,22 +95,26 @@ export function DisciplinaDoFluxoCard({ fluxo, item, editavel, areasDoCurso }: P
             options={semestres}
             value={String(item.semestre)}
             disabled={ocupado}
-            onChange={(e) => atualizar.mutate({ ...ref, dados: { semestre: Number(e.target.value) } })}
+            onChange={(e) => {
+              atualizar.reset()
+              atualizar.mutate({ ...ref, dados: { semestre: Number(e.target.value) } })
+            }}
           />
           <CompactSelect
             aria-label={`Tipo de ${nome}`}
             options={TIPOS}
             value={item.tipo}
             disabled={ocupado}
-            onChange={(e) => atualizar.mutate({ ...ref, dados: { tipo: e.target.value as TipoDisciplina } })}
+            onChange={(e) => {
+              atualizar.reset()
+              atualizar.mutate({ ...ref, dados: { tipo: e.target.value as TipoDisciplina } })
+            }}
           />
           <ActionButton
             variant="danger"
             className="ml-auto"
             disabled={ocupado}
-            onClick={() => {
-              if (window.confirm(`Remover "${nome}" do fluxo?`)) remover.mutate(ref)
-            }}
+            onClick={() => setConfirmarRemocao(true)}
           >
             Remover
           </ActionButton>
@@ -173,6 +178,22 @@ export function DisciplinaDoFluxoCard({ fluxo, item, editavel, areasDoCurso }: P
       </div>
 
       <FormError message={erro} />
+
+      <ConfirmModal
+        open={confirmarRemocao}
+        title="Remover disciplina do fluxo"
+        message={`Remover "${nome}" deste fluxo curricular?`}
+        confirmLabel="Remover"
+        variant="danger"
+        loading={remover.isPending}
+        onConfirm={() =>
+          remover.mutate(ref, {
+            onSuccess: () => setConfirmarRemocao(false),
+            onError: () => setConfirmarRemocao(false),
+          })
+        }
+        onCancel={() => setConfirmarRemocao(false)}
+      />
     </article>
   )
 }

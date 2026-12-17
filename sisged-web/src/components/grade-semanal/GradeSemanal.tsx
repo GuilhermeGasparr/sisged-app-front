@@ -1,5 +1,11 @@
-import { DIAS, PARES_DE_SLOTS, TURNOS } from '../../utils/horarios'
-import type { NovoHorario } from '../../types/matricula'
+import {
+  DIAS,
+  PARES_DE_SLOTS,
+  TURNOS,
+  horariosConflitamNaCelula,
+  subSlotNaCelula,
+} from '../../utils/horarios'
+import type { NovoHorario, Turno } from '../../types/matricula'
 import { BlocoHorario } from './BlocoHorario'
 
 export type BlocoDaGrade = {
@@ -8,16 +14,30 @@ export type BlocoDaGrade = {
   horarios: NovoHorario[]
 }
 
-/** Grade Manhã/Tarde/Noite × AB/CD/EF × Seg–Sex. Conflitos aparecem lado a lado, em vermelho. */
+/**
+ * Grade Manhã/Tarde/Noite × AB/CD/EF × Seg–Sex.
+ * Só marca conflito em vermelho quando há sobreposição real de slots (ex.: A com A/AB).
+ * Se uma disciplina ocupa apenas A e outra apenas B na célula AB, ambas aparecem sem erro.
+ */
 export function GradeSemanal({ blocos }: { blocos: BlocoDaGrade[] }) {
-  function blocosDaCelula(dia: number, turno: string, inicio: number, fim: number) {
-    return blocos
+  function blocosDaCelula(dia: number, turno: Turno, inicio: number, fim: number) {
+    const presentes = blocos
       .map((bloco, indice) => ({ bloco, indice }))
       .filter(({ bloco }) =>
         bloco.horarios.some(
           (h) => h.dia_semana === dia && h.turno === turno && h.slot_inicio <= fim && inicio <= h.slot_fim,
         ),
       )
+
+    return presentes.map(({ bloco, indice }) => {
+      const conflito = presentes.some(
+        (outro) =>
+          outro.bloco.id !== bloco.id &&
+          horariosConflitamNaCelula(bloco.horarios, outro.bloco.horarios, dia, turno, inicio, fim),
+      )
+      const subSlot = subSlotNaCelula(bloco.horarios, dia, turno, inicio, fim)
+      return { bloco, indice, conflito, subSlot }
+    })
   }
 
   return (
@@ -45,12 +65,12 @@ export function GradeSemanal({ blocos }: { blocos: BlocoDaGrade[] }) {
                   return (
                     <td key={dia} className="h-9 rounded bg-slate-50 p-0.5 align-top">
                       <div className="flex gap-0.5">
-                        {itens.map(({ bloco, indice }) => (
+                        {itens.map(({ bloco, indice, conflito, subSlot }) => (
                           <BlocoHorario
                             key={bloco.id}
-                            titulo={bloco.titulo}
+                            titulo={subSlot ? `${bloco.titulo} (${subSlot})` : bloco.titulo}
                             cor={indice}
-                            conflito={itens.length > 1}
+                            conflito={conflito}
                           />
                         ))}
                       </div>

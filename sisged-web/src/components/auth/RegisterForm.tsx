@@ -135,7 +135,7 @@ export function RegisterForm({
         required
         hint={
           <span className={isPasswordValid ? 'text-emerald-600' : 'text-slate-500'}>
-            {isPasswordValid && '✓ Senha forte · '}
+            {isPasswordValid && '✓ '}
             mínimo {MIN_PASSWORD_LENGTH} caracteres
           </span>
         }
@@ -217,6 +217,11 @@ export function RegisterForm({
             required
           />
           {courseId && fluxosStatus.error && <FormError message={fluxosStatus.error} />}
+          {courseId && !fluxosStatus.loading && !fluxosStatus.error && fluxos.length === 0 && (
+            <p className="text-xs text-amber-700">
+              Este curso ainda não possui nenhum fluxo curricular publicado. Peça ao coordenador do curso para publicar um fluxo antes de se cadastrar.
+            </p>
+          )}
         </>
       )}
 
