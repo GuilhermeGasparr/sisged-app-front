@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { ActionButton } from '../../../components/ui/ActionButton'
 import { Card } from '../../../components/ui/Card'
 import { FormError } from '../../../components/ui/FormError'
+import { useToast } from '../../../components/ui/useToast'
 import { errorOrNull } from '../../../lib/errors'
 import { useCriarFluxo } from '../useFluxos'
 
@@ -11,18 +12,28 @@ const inputClass =
 
 export function NovoFluxoForm({ onCriado }: { onCriado: (fluxoId: string) => void }) {
   const criar = useCriarFluxo()
+  const toast = useToast()
   const [nome, setNome] = useState('')
   const [ingresso, setIngresso] = useState('')
   const [maxCreditos, setMaxCreditos] = useState('24')
+  const [minOptativas, setMinOptativas] = useState('0')
 
   function enviar(event: FormEvent) {
     event.preventDefault()
     criar.mutate(
-      { nome: nome.trim(), ingresso: ingresso.trim(), max_creditos_semestre: Number(maxCreditos), eh_modelo_base: false },
+      {
+        nome: nome.trim(),
+        ingresso: ingresso.trim(),
+        max_creditos_semestre: Number(maxCreditos),
+        creditos_optativas_minimos: Number(minOptativas),
+        eh_modelo_base: false,
+      },
       {
         onSuccess: (fluxo) => {
           setNome('')
           setIngresso('')
+          setMinOptativas('0')
+          toast.success(`Fluxo "${fluxo.nome}" criado em rascunho.`)
           onCriado(fluxo.id)
         },
       },
@@ -65,6 +76,18 @@ export function NovoFluxoForm({ onCriado }: { onCriado: (fluxoId: string) => voi
             className={`${inputClass} block w-28`}
             value={maxCreditos}
             onChange={(e) => setMaxCreditos(e.target.value)}
+            required
+          />
+        </label>
+        <label className="space-y-1 text-xs font-semibold text-slate-600">
+          Créd. optativas mín.
+          <input
+            type="number"
+            min={0}
+            max={300}
+            className={`${inputClass} block w-28`}
+            value={minOptativas}
+            onChange={(e) => setMinOptativas(e.target.value)}
             required
           />
         </label>

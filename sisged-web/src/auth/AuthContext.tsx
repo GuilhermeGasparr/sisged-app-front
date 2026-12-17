@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } catch (err) {
         await supabase.auth.signOut()
-        throw new Error(getErrorMessage(err))
+        throw new Error(getErrorMessage(err), { cause: err })
       } finally {
         setValidating(false)
       }

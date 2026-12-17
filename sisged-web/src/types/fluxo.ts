@@ -27,6 +27,7 @@ export type Fluxo = {
   status: StatusFluxo
   eh_modelo_base: boolean
   max_creditos_semestre: number
+  creditos_optativas_minimos: number
   disciplinas: FluxoDisciplina[]
 }
 
@@ -40,10 +41,13 @@ export type NovoFluxo = {
   nome: string
   ingresso: string
   max_creditos_semestre: number
+  creditos_optativas_minimos?: number
   eh_modelo_base: boolean
 }
 
-export type AtualizacaoFluxo = Partial<Pick<NovoFluxo, 'nome' | 'max_creditos_semestre'>>
+export type AtualizacaoFluxo = Partial<
+  Pick<NovoFluxo, 'nome' | 'ingresso' | 'max_creditos_semestre' | 'creditos_optativas_minimos'>
+>
 
 export type NovaDisciplinaDoFluxo = {
   disciplina_id: string

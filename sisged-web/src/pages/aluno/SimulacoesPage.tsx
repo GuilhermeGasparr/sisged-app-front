@@ -18,15 +18,16 @@ import { Card } from '../../components/ui/Card'
 import { CompactSelect } from '../../components/ui/CompactSelect'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { FormError } from '../../components/ui/FormError'
+import { ConfirmModal } from '../../components/ui/Modal'
 import { Spinner } from '../../components/ui/Spinner'
+import { useToast } from '../../components/ui/useToast'
 import { getErrorMessage } from '../../lib/errors'
 import type { ItemSimulacao } from '../../types/simulacao'
-
-const SEMESTRES = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}º semestre` }))
 
 export default function SimulacoesPage() {
   const simulacoes = useSimulacoes()
   const catalogo = useCatalogo()
+  const toast = useToast()
 
   const criar = useCriarSimulacao()
   const excluir = useExcluirSimulacao()
@@ -39,6 +40,7 @@ export default function SimulacoesPage() {
   const [nome, setNome] = useState('')
   const [disciplinaId, setDisciplinaId] = useState('')
   const [semestreEscolhido, setSemestreEscolhido] = useState('')
+  const [paraExcluir, setParaExcluir] = useState<{ id: string; nome: string } | null>(null)
 
   const lista = simulacoes.data ?? []
   const selecionada = lista.find((s) => s.id === selecionadaId) ?? lista[0] ?? null
@@ -58,27 +60,57 @@ export default function SimulacoesPage() {
     return [...grupos.entries()].sort(([a], [b]) => a - b)
   }, [selecionada])
 
+  const totalSemestresSelect = useMemo(() => {
+    const maior = (selecionada?.itens ?? []).reduce((max, i) => Math.max(max, i.semestre_simulado), 10)
+    return Math.min(30, Math.max(12, maior + 2))
+  }, [selecionada])
+
+  const opcoesSemestre = useMemo(
+    () => Array.from({ length: totalSemestresSelect }, (_, i) => ({ value: String(i + 1), label: `${i + 1}º semestre` })),
+    [totalSemestresSelect],
+  )
+
   const escolhida = disponiveis.find((d) => d.fluxo_disciplina_id === disciplinaId)
   const semestreFinal = semestreEscolhido || String(escolhida?.semestre ?? 1)
 
+  function limparErros() {
+    criar.reset()
+    excluir.reset()
+    adicionar.reset()
+    mover.reset()
+    remover.reset()
+  }
+
   function criarSimulacao(event: FormEvent) {
     event.preventDefault()
+    limparErros()
     criar.mutate(nome.trim(), {
       onSuccess: (nova) => {
         setNome('')
         setSelecionadaId(nova.id)
+        toast.success(`Simulação "${nova.nome}" criada.`)
       },
     })
   }
 
-  function excluirSimulacao(id: string, titulo: string) {
-    if (!window.confirm(`Excluir a simulação "${titulo}"?`)) return
-    excluir.mutate(id, { onSuccess: () => setSelecionadaId(null) })
+  function confirmarExclusao() {
+    if (!paraExcluir) return
+    const alvo = paraExcluir
+    limparErros()
+    excluir.mutate(alvo.id, {
+      onSuccess: () => {
+        setParaExcluir(null)
+        setSelecionadaId(null)
+        toast.success(`Simulação "${alvo.nome}" excluída.`)
+      },
+      onError: () => setParaExcluir(null),
+    })
   }
 
   function adicionarDisciplina(event: FormEvent) {
     event.preventDefault()
     if (!selecionada || !disciplinaId) return
+    limparErros()
     adicionar.mutate(
       { id: selecionada.id, fluxoDisciplinaId: disciplinaId, semestre: Number(semestreFinal) },
       {
@@ -133,6 +165,7 @@ export default function SimulacoesPage() {
                       onClick={() => {
                         setSelecionadaId(s.id)
                         validar.reset()
+                        limparErros()
                       }}
                       className={`min-w-0 flex-1 truncate rounded-lg px-3 py-2 text-left text-sm font-semibold transition ${
                         s.id === selecionada?.id ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50'
@@ -143,7 +176,7 @@ export default function SimulacoesPage() {
                     <button
                       type="button"
                       aria-label={`Excluir ${s.nome}`}
-                      onClick={() => excluirSimulacao(s.id, s.nome)}
+                      onClick={() => setParaExcluir({ id: s.id, nome: s.nome })}
                       className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
                     >
                       <Trash2 size={15} />
@@ -175,14 +208,16 @@ export default function SimulacoesPage() {
                       Simulação válida: pré-requisitos e limite de créditos respeitados
                       {validar.data.limite_creditos_semestre !== null &&
                         ` (limite de ${validar.data.limite_creditos_semestre} créditos por semestre)`}
-                      .
+                      {validar.data.semestres_restantes_estimados
+                        ? ` · Previsão desta simulação: ${validar.data.semestres_restantes_estimados} semestre(s).`
+                        : '.'}
                     </Alert>
                   ) : (
                     <Alert tone="error">
                       <p className="font-semibold">Foram encontrados problemas:</p>
                       <ul className="mt-1 list-disc pl-5">
-                        {validar.data.erros.map((erro) => (
-                          <li key={erro}>{erro}</li>
+                        {validar.data.erros.map((erro, index) => (
+                          <li key={`${erro}-${index}`}>{erro}</li>
                         ))}
                       </ul>
                     </Alert>
@@ -202,7 +237,7 @@ export default function SimulacoesPage() {
                   />
                   <CompactSelect
                     aria-label="Semestre da simulação"
-                    options={SEMESTRES}
+                    options={opcoesSemestre}
                     value={semestreFinal}
                     onChange={(e) => setSemestreEscolhido(e.target.value)}
                   />
@@ -241,9 +276,10 @@ export default function SimulacoesPage() {
                               </span>
                               <CompactSelect
                                 aria-label={`Semestre de ${item.disciplina?.nome ?? 'disciplina'}`}
-                                options={SEMESTRES}
+                                options={opcoesSemestre}
                                 value={String(item.semestre_simulado)}
                                 onChange={(e) => {
+                                  limparErros()
                                   mover.mutate(
                                     {
                                       id: selecionada.id,
@@ -257,12 +293,13 @@ export default function SimulacoesPage() {
                               <button
                                 type="button"
                                 aria-label="Remover da simulação"
-                                onClick={() =>
+                                onClick={() => {
+                                  limparErros()
                                   remover.mutate(
                                     { id: selecionada.id, fluxoDisciplinaId: item.fluxo_disciplina_id },
                                     { onSuccess: () => validar.reset() },
                                   )
-                                }
+                                }}
                                 className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
                               >
                                 <Trash2 size={15} />
@@ -281,6 +318,17 @@ export default function SimulacoesPage() {
           )}
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(paraExcluir)}
+        title="Excluir simulação"
+        message={`Excluir a simulação "${paraExcluir?.nome ?? ''}"?`}
+        confirmLabel="Excluir"
+        variant="danger"
+        loading={excluir.isPending}
+        onConfirm={confirmarExclusao}
+        onCancel={() => setParaExcluir(null)}
+      />
     </>
   )
 }

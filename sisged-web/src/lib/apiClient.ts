@@ -4,11 +4,13 @@ const BASE_URL = ((import.meta.env.VITE_API_URL as string | undefined) ?? '/api/
 
 export class ApiError extends Error {
   readonly status: number
+  readonly data: unknown
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, data: unknown = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.data = data
   }
 }
 
@@ -26,9 +28,14 @@ const FALLBACK_MESSAGES: Record<number, string> = {
   422: 'Dados inválidos. Revise os campos informados.',
 }
 
-/** FastAPI devolve `detail` como string (HTTPException) ou lista (validação 422). */
+/** FastAPI devolve `detail` como string, lista (422) ou objeto estruturado (ex.: 409 de pré-requisitos). */
 function formatDetail(detail: unknown): string | null {
   if (typeof detail === 'string') return detail
+  if (detail && typeof detail === 'object' && !Array.isArray(detail)) {
+    const obj = detail as Record<string, unknown>
+    if (typeof obj.mensagem === 'string' && obj.mensagem) return obj.mensagem
+    if (typeof obj.message === 'string' && obj.message) return obj.message
+  }
   if (Array.isArray(detail)) {
     const messages = detail
       .map((item) =>
@@ -54,7 +61,7 @@ export async function api<T>(path: string, { method = 'GET', body, query }: Requ
 
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query ?? {})) {
-    if (value) params.set(key, value)
+    if (value !== undefined && value !== '') params.set(key, value)
   }
   const qs = params.toString()
   const url = `${BASE_URL}${path}${qs ? `?${qs}` : ''}`
@@ -72,15 +79,19 @@ export async function api<T>(path: string, { method = 'GET', body, query }: Requ
 
   if (!response.ok) {
     const payload: unknown = await response.json().catch(() => null)
-    const detail =
+    const rawDetail =
       payload && typeof payload === 'object' && 'detail' in payload
-        ? formatDetail((payload as { detail: unknown }).detail)
+        ? (payload as { detail: unknown }).detail
         : null
+    const detail = formatDetail(rawDetail)
 
-    // Token recusado: encerra a sessão local para os guardas de rota redirecionarem ao login.
     if (response.status === 401 && token) await supabase.auth.signOut()
 
-    throw new ApiError(response.status, detail ?? FALLBACK_MESSAGES[response.status] ?? `Erro ${response.status}`)
+    throw new ApiError(
+      response.status,
+      detail ?? FALLBACK_MESSAGES[response.status] ?? `Erro ${response.status}`,
+      rawDetail,
+    )
   }
 
   if (response.status === 204) return undefined as T

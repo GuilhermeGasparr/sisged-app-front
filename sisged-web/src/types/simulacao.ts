@@ -23,6 +23,7 @@ export type ValidacaoSimulacao = {
   erros: string[]
   creditos_por_semestre: Record<string, number>
   limite_creditos_semestre: number | null
+  semestres_restantes_estimados?: number | null
 }
 
 export type Foco = {

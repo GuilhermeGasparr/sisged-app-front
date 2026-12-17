@@ -1,42 +1,42 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Columns3, Network } from 'lucide-react'
+import { Fluxograma } from '../../../components/fluxograma/Fluxograma'
+import { adaptarFluxoParaGrafo } from '../../../components/fluxograma/grafoUtils'
 import { ActionButton } from '../../../components/ui/ActionButton'
 import { Alert } from '../../../components/ui/Alert'
 import { Badge } from '../../../components/ui/Badge'
-import type { BadgeTone } from '../../../components/ui/Badge'
 import { Card } from '../../../components/ui/Card'
 import { CompactSelect } from '../../../components/ui/CompactSelect'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { FormError } from '../../../components/ui/FormError'
+import { ConfirmModal } from '../../../components/ui/Modal'
+import { useToast } from '../../../components/ui/useToast'
 import { errorOrNull, getErrorMessage } from '../../../lib/errors'
-import type { Fluxo, FluxoDisciplina, StatusFluxo, TipoDisciplina } from '../../../types/fluxo'
+import type { Fluxo, FluxoDisciplina, TipoDisciplina } from '../../../types/fluxo'
+import { STATUS_FLUXO } from '../fluxoConstants'
 import {
   useAdicionarDisciplina,
   useArquivarFluxo,
-  useDesarquivarFluxo,
-  useDuplicarFluxo,
-  useExcluirFluxo,
   useAtualizarFluxo,
   useCatalogoAreas,
   useCatalogoDisciplinas,
+  useDesarquivarFluxo,
+  useDuplicarFluxo,
+  useExcluirFluxo,
   usePublicarFluxo,
 } from '../useFluxos'
 import { CatalogoDisciplinas } from './CatalogoDisciplinas'
 import { DisciplinaDoFluxoCard } from './DisciplinaDoFluxoCard'
 
-export const STATUS_FLUXO: Record<StatusFluxo, { label: string; tone: BadgeTone }> = {
-  RASCUNHO: { label: 'Rascunho', tone: 'amber' },
-  PUBLICADO: { label: 'Publicado', tone: 'green' },
-  ARQUIVADO: { label: 'Arquivado', tone: 'slate' },
-}
-
-const SEMESTRES = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}º semestre` }))
 const TIPOS = [
   { value: 'OBRIGATORIA', label: 'Obrigatória' },
   { value: 'OPTATIVA', label: 'Optativa' },
 ]
 const inputClass =
   'h-9 rounded-lg border border-slate-200 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100'
+
+type ConfirmAction = 'publicar' | 'arquivar' | 'desarquivar' | 'excluir' | null
 
 /** Edita um fluxo. Use `key={fluxo.id}` ao trocar de fluxo, para reiniciar os campos. */
 export function FluxoEditor({
@@ -49,6 +49,7 @@ export function FluxoEditor({
   onDuplicated: (id: string) => void
 }) {
   const editavel = fluxo.status === 'RASCUNHO'
+  const toast = useToast()
 
   const catalogo = useCatalogoDisciplinas(editavel)
   const areas = useCatalogoAreas(editavel)
@@ -61,7 +62,9 @@ export function FluxoEditor({
   const adicionar = useAdicionarDisciplina()
 
   const [nome, setNome] = useState(fluxo.nome)
+  const [ingresso, setIngresso] = useState(fluxo.ingresso)
   const [maxCreditos, setMaxCreditos] = useState(String(fluxo.max_creditos_semestre))
+  const [minOptativas, setMinOptativas] = useState(String(fluxo.creditos_optativas_minimos ?? 0))
   const [disciplinaId, setDisciplinaId] = useState('')
   const [semestre, setSemestre] = useState('1')
   const [tipo, setTipo] = useState<TipoDisciplina>('OBRIGATORIA')
@@ -69,6 +72,18 @@ export function FluxoEditor({
   const [mostrarDuplicacao, setMostrarDuplicacao] = useState(false)
   const [novoNome, setNovoNome] = useState(`${fluxo.nome} - cópia`)
   const [novoIngresso, setNovoIngresso] = useState('')
+  const [confirmacao, setConfirmacao] = useState<ConfirmAction>(null)
+  const [modoVisao, setModoVisao] = useState<'lista' | 'grafo'>('lista')
+
+  const itensGrafo = useMemo(() => adaptarFluxoParaGrafo(fluxo.disciplinas), [fluxo.disciplinas])
+  const areasDoFluxo = useMemo(() => {
+    const mapa = new Map<string, { id: string; curso_id: string; nome: string }>()
+    for (const a of areas.data ?? []) mapa.set(a.id, a)
+    for (const d of fluxo.disciplinas) {
+      for (const a of d.areas) mapa.set(a.id, a)
+    }
+    return [...mapa.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  }, [areas.data, fluxo.disciplinas])
 
   const status = STATUS_FLUXO[fluxo.status]
   const semestres = useMemo(() => {
@@ -77,43 +92,102 @@ export function FluxoEditor({
     return [...grupos.entries()].sort(([a], [b]) => a - b)
   }, [fluxo.disciplinas])
 
+  const totalSemestresSelect = useMemo(() => {
+    const maior = fluxo.disciplinas.reduce((max, d) => Math.max(max, d.semestre), 10)
+    return Math.min(30, Math.max(12, maior + 2))
+  }, [fluxo.disciplinas])
+
+  const opcoesSemestre = useMemo(
+    () => Array.from({ length: totalSemestresSelect }, (_, i) => ({ value: String(i + 1), label: `${i + 1}º semestre` })),
+    [totalSemestresSelect],
+  )
+
   const noFluxo = new Set(fluxo.disciplinas.map((d) => d.disciplina_id))
   const disponiveis = (catalogo.data ?? []).filter((d) => !noFluxo.has(d.id))
 
-  // Ignora a seleção se a disciplina tiver sido excluída do catálogo.
   const selecionada = disponiveis.some((d) => d.id === disciplinaId) ? disciplinaId : ''
   const catalogoVazio = catalogo.data?.length === 0
 
+  function limparErros() {
+    atualizar.reset()
+    publicar.reset()
+    arquivar.reset()
+    desarquivar.reset()
+    duplicar.reset()
+    excluir.reset()
+    adicionar.reset()
+  }
+
   function salvarDados(event: FormEvent) {
     event.preventDefault()
-    atualizar.mutate({ id: fluxo.id, dados: { nome: nome.trim(), max_creditos_semestre: Number(maxCreditos) } })
+    limparErros()
+    atualizar.mutate(
+      {
+        id: fluxo.id,
+        dados: {
+          nome: nome.trim(),
+          ingresso: ingresso.trim(),
+          max_creditos_semestre: Number(maxCreditos),
+          creditos_optativas_minimos: Number(minOptativas),
+        },
+      },
+      { onSuccess: () => toast.success('Dados do fluxo atualizados.') },
+    )
   }
 
   function adicionarDisciplina(event: FormEvent) {
     event.preventDefault()
+    limparErros()
     adicionar.mutate(
       { fluxoId: fluxo.id, dados: { disciplina_id: selecionada, semestre: Number(semestre), tipo } },
-      { onSuccess: () => setDisciplinaId('') },
+      {
+        onSuccess: () => {
+          setDisciplinaId('')
+          toast.success('Disciplina adicionada ao fluxo.')
+        },
+      },
     )
   }
 
-  function publicarFluxo() {
-    if (window.confirm('Publicar o fluxo? Depois disso ele não poderá mais ser editado.')) publicar.mutate(fluxo.id)
-  }
-
-  function arquivarFluxo() {
-    if (window.confirm('Arquivar este fluxo?')) arquivar.mutate(fluxo.id)
-  }
-
-  function desarquivarFluxo() {
-    if (window.confirm('Desarquivar este fluxo e devolvê-lo aos rascunhos para edição?')) {
-      desarquivar.mutate(fluxo.id)
-    }
-  }
-
-  function excluirFluxo() {
-    if (window.confirm(`Excluir definitivamente o rascunho "${fluxo.nome}"? Esta ação não pode ser desfeita.`)) {
-      excluir.mutate(fluxo.id, { onSuccess: onDeleted })
+  function executarConfirmacao() {
+    limparErros()
+    if (confirmacao === 'publicar') {
+      publicar.mutate(fluxo.id, {
+        onSuccess: () => {
+          setConfirmacao(null)
+          toast.success('Fluxo publicado com sucesso.')
+        },
+        onError: () => setConfirmacao(null),
+      })
+    } else if (confirmacao === 'arquivar') {
+      arquivar.mutate(fluxo.id, {
+        onSuccess: () => {
+          setConfirmacao(null)
+          toast.info('Fluxo arquivado.')
+        },
+        onError: () => setConfirmacao(null),
+      })
+    } else if (confirmacao === 'desarquivar') {
+      desarquivar.mutate(fluxo.id, {
+        onSuccess: (atualizado) => {
+          setConfirmacao(null)
+          toast.success(
+            atualizado.status === 'PUBLICADO'
+              ? 'Fluxo restaurado como Publicado para preservar o histórico vinculado.'
+              : 'Fluxo restaurado como Rascunho para edição.',
+          )
+        },
+        onError: () => setConfirmacao(null),
+      })
+    } else if (confirmacao === 'excluir') {
+      excluir.mutate(fluxo.id, {
+        onSuccess: () => {
+          setConfirmacao(null)
+          toast.success(`Rascunho "${fluxo.nome}" excluído.`)
+          onDeleted()
+        },
+        onError: () => setConfirmacao(null),
+      })
     }
   }
 
@@ -121,12 +195,47 @@ export function FluxoEditor({
     event.preventDefault()
     duplicar.mutate(
       { id: fluxo.id, nome: novoNome.trim(), ingresso: novoIngresso.trim() },
-      { onSuccess: (copia) => onDuplicated(copia.id) },
+      {
+        onSuccess: (copia) => {
+          toast.success(`Cópia "${copia.nome}" criada em rascunho.`)
+          onDuplicated(copia.id)
+        },
+      },
     )
   }
 
   const ocupado = publicar.isPending || arquivar.isPending || desarquivar.isPending || excluir.isPending || duplicar.isPending
   const erroStatus = errorOrNull(publicar.error ?? arquivar.error ?? desarquivar.error ?? excluir.error ?? duplicar.error)
+
+  const modalConfig = {
+    publicar: {
+      title: 'Publicar fluxo curricular',
+      message: 'Publicar o fluxo? Depois de publicado ele ficará disponível aos alunos e não poderá mais ser editado diretamente.',
+      confirmLabel: 'Publicar',
+      variant: 'primary' as const,
+    },
+    arquivar: {
+      title: 'Arquivar fluxo curricular',
+      message: `Arquivar o fluxo "${fluxo.nome}"? Ele deixará de aparecer para novos cadastros de alunos.`,
+      confirmLabel: 'Arquivar',
+      variant: 'danger' as const,
+    },
+    desarquivar: {
+      title: 'Desarquivar fluxo curricular',
+      message:
+        'Restaurar este fluxo? Se já houver alunos ou períodos vinculados, ele voltará como Publicado para preservar o histórico; caso contrário, voltará como Rascunho.',
+      confirmLabel: 'Desarquivar',
+      variant: 'primary' as const,
+    },
+    excluir: {
+      title: 'Excluir rascunho',
+      message: `Excluir definitivamente o rascunho "${fluxo.nome}"? Esta ação não pode ser desfeita.`,
+      confirmLabel: 'Excluir rascunho',
+      variant: 'danger' as const,
+    },
+  }
+
+  const ativoModal = confirmacao ? modalConfig[confirmacao] : null
 
   return (
     <div className="space-y-6">
@@ -135,29 +244,30 @@ export function FluxoEditor({
           <span className="flex flex-wrap items-center gap-3">
             {fluxo.nome}
             <Badge tone={status.tone}>{status.label}</Badge>
+            <Badge>{fluxo.ingresso}</Badge>
           </span>
         }
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <ActionButton variant="secondary" onClick={() => setMostrarDuplicacao((v) => !v)} disabled={ocupado}>
               {mostrarDuplicacao ? 'Cancelar cópia' : 'Duplicar fluxo'}
             </ActionButton>
             {editavel && (
               <>
-                <ActionButton variant="danger" onClick={excluirFluxo} disabled={ocupado}>
+                <ActionButton variant="danger" onClick={() => setConfirmacao('excluir')} disabled={ocupado}>
                   {excluir.isPending ? 'Excluindo...' : 'Excluir rascunho'}
                 </ActionButton>
-                <ActionButton onClick={publicarFluxo} disabled={ocupado}>
+                <ActionButton onClick={() => setConfirmacao('publicar')} disabled={ocupado}>
                   {publicar.isPending ? 'Publicando...' : 'Publicar'}
                 </ActionButton>
               </>
             )}
             {fluxo.status === 'ARQUIVADO' ? (
-              <ActionButton onClick={desarquivarFluxo} disabled={ocupado}>
+              <ActionButton onClick={() => setConfirmacao('desarquivar')} disabled={ocupado}>
                 {desarquivar.isPending ? 'Desarquivando...' : 'Desarquivar'}
               </ActionButton>
             ) : (
-              <ActionButton variant="danger" onClick={arquivarFluxo} disabled={ocupado}>
+              <ActionButton variant="danger" onClick={() => setConfirmacao('arquivar')} disabled={ocupado}>
                 {arquivar.isPending ? 'Arquivando...' : 'Arquivar'}
               </ActionButton>
             )}
@@ -187,11 +297,15 @@ export function FluxoEditor({
         {fluxo.status === 'PUBLICADO' && (
           <p className="mt-3 text-sm text-slate-500">
             Este fluxo já pode ser usado para períodos de matrícula (menu "Modo matrícula").
+            {' '}Limite: <strong>{fluxo.max_creditos_semestre} créd./sem.</strong>
+            {fluxo.creditos_optativas_minimos > 0 && (
+              <> · Mín. optativas: <strong>{fluxo.creditos_optativas_minimos} créd.</strong></>
+            )}
           </p>
         )}
 
         {editavel && (
-          <form onSubmit={salvarDados} className="flex flex-wrap items-end gap-3">
+          <form onSubmit={salvarDados} className="mt-2 flex flex-wrap items-end gap-3">
             <label className="space-y-1 text-xs font-semibold text-slate-600">
               Nome
               <input
@@ -204,6 +318,18 @@ export function FluxoEditor({
               />
             </label>
             <label className="space-y-1 text-xs font-semibold text-slate-600">
+              Ingresso
+              <input
+                className={`${inputClass} block w-28`}
+                placeholder="2027.1"
+                pattern="\d{4}\.[12]"
+                title="Use o formato AAAA.1 ou AAAA.2"
+                value={ingresso}
+                onChange={(e) => setIngresso(e.target.value)}
+                required
+              />
+            </label>
+            <label className="space-y-1 text-xs font-semibold text-slate-600">
               Máx. créditos/semestre
               <input
                 type="number"
@@ -212,6 +338,18 @@ export function FluxoEditor({
                 className={`${inputClass} block w-28`}
                 value={maxCreditos}
                 onChange={(e) => setMaxCreditos(e.target.value)}
+                required
+              />
+            </label>
+            <label className="space-y-1 text-xs font-semibold text-slate-600">
+              Créd. optativas mín.
+              <input
+                type="number"
+                min={0}
+                max={300}
+                className={`${inputClass} block w-28`}
+                value={minOptativas}
+                onChange={(e) => setMinOptativas(e.target.value)}
                 required
               />
             </label>
@@ -256,7 +394,7 @@ export function FluxoEditor({
               />
               <CompactSelect
                 aria-label="Semestre"
-                options={SEMESTRES}
+                options={opcoesSemestre}
                 value={semestre}
                 onChange={(e) => setSemestre(e.target.value)}
               />
@@ -289,33 +427,95 @@ export function FluxoEditor({
       {fluxo.disciplinas.length === 0 ? (
         <EmptyState>Este fluxo ainda não possui disciplinas.</EmptyState>
       ) : (
-        <div className="overflow-x-auto pb-2">
-          <div className="flex gap-4">
-            {semestres.map(([numero, itens]) => {
-              const creditos = itens.reduce((soma, d) => soma + (d.disciplina?.creditos ?? 0), 0)
-              return (
-                <div key={numero} className="w-80 shrink-0 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">{numero}º semestre</h2>
-                    <Badge tone={creditos > fluxo.max_creditos_semestre ? 'red' : 'slate'}>
-                      {creditos} / {fluxo.max_creditos_semestre} créd.
-                    </Badge>
-                  </div>
-                  {itens.map((item) => (
-                    <DisciplinaDoFluxoCard
-                      key={item.id}
-                      fluxo={fluxo}
-                      item={item}
-                      editavel={editavel}
-                      areasDoCurso={areas.data ?? []}
-                    />
-                  ))}
-                </div>
-              )
-            })}
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-slate-600">
+              Visualização da matriz ({fluxo.disciplinas.length} disciplinas)
+            </p>
+            <div
+              role="tablist"
+              aria-label="Modo de visualização do editor de fluxos"
+              className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modoVisao === 'lista'}
+                onClick={() => setModoVisao('lista')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  modoVisao === 'lista'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Columns3 size={14} />
+                Edição em lista
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modoVisao === 'grafo'}
+                onClick={() => setModoVisao('grafo')}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  modoVisao === 'grafo'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Network size={14} />
+                Visualizar grafo
+              </button>
+            </div>
           </div>
+
+          {modoVisao === 'grafo' ? (
+            <Fluxograma
+              itens={itensGrafo}
+              areas={areasDoFluxo}
+              modo="coordenador"
+              maxCreditosSemestre={fluxo.max_creditos_semestre}
+            />
+          ) : (
+            <div className="overflow-x-auto pb-2">
+              <div className="flex gap-4">
+                {semestres.map(([numero, itens]) => {
+                  const creditos = itens.reduce((soma, d) => soma + (d.disciplina?.creditos ?? 0), 0)
+                  return (
+                    <div key={numero} className="w-80 shrink-0 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">{numero}º semestre</h2>
+                        <Badge tone={creditos > fluxo.max_creditos_semestre ? 'red' : 'slate'}>
+                          {creditos} / {fluxo.max_creditos_semestre} créd.
+                        </Badge>
+                      </div>
+                      {itens.map((item) => (
+                        <DisciplinaDoFluxoCard
+                          key={item.id}
+                          fluxo={fluxo}
+                          item={item}
+                          editavel={editavel}
+                          areasDoCurso={areas.data ?? []}
+                        />
+                      ))}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(ativoModal)}
+        title={ativoModal?.title ?? ''}
+        message={ativoModal?.message ?? ''}
+        confirmLabel={ativoModal?.confirmLabel}
+        variant={ativoModal?.variant}
+        loading={ocupado}
+        onConfirm={executarConfirmacao}
+        onCancel={() => setConfirmacao(null)}
+      />
     </div>
   )
 }

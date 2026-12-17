@@ -24,6 +24,7 @@ export type PeriodoMatricula = {
   data_inicio: string
   data_fim: string
   iniciado: boolean
+  finalizado_em: string | null
   criado_em: string
 }
 

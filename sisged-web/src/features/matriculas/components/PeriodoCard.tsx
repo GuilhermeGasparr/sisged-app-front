@@ -7,7 +7,9 @@ import type { BadgeTone } from '../../../components/ui/Badge'
 import { Card } from '../../../components/ui/Card'
 import { EmptyState } from '../../../components/ui/EmptyState'
 import { FormError } from '../../../components/ui/FormError'
+import { ConfirmModal } from '../../../components/ui/Modal'
 import { Spinner } from '../../../components/ui/Spinner'
+import { useToast } from '../../../components/ui/useToast'
 import { errorOrNull, getErrorMessage } from '../../../lib/errors'
 import type { EstadoPeriodo } from '../../../utils/horarios'
 import type { PeriodoMatricula } from '../../../types/matricula'
@@ -19,15 +21,21 @@ const ESTADO: Record<EstadoPeriodo, { label: string; tone: BadgeTone }> = {
   ABERTO: { label: 'Matrícula aberta', tone: 'green' },
   FORA_DO_PRAZO: { label: 'Iniciado (fora do prazo)', tone: 'amber' },
   NAO_INICIADO: { label: 'Não iniciado', tone: 'slate' },
+  FINALIZADO: { label: 'Finalizado', tone: 'slate' },
 }
 
 export function PeriodoCard({ periodo }: { periodo: PeriodoMatricula }) {
   const [expandido, setExpandido] = useState(false)
+  const [confirmarFinalizacao, setConfirmarFinalizacao] = useState(false)
   const alterar = useAlterarPeriodo()
   const ofertas = useOfertas(expandido ? periodo.id : '')
   const excluir = useExcluirOferta(periodo.id)
+  const toast = useToast()
 
-  const estado = ESTADO[estadoDoPeriodo(periodo)]
+  const estadoCodigo = estadoDoPeriodo(periodo)
+  const estado = ESTADO[estadoCodigo]
+  const finalizado = Boolean(periodo.finalizado_em)
+  const bloqueado = periodo.iniciado || finalizado
   const jaOfertadas = new Set((ofertas.data ?? []).map((o) => o.fluxo_disciplina_id))
 
   return (
@@ -43,16 +51,24 @@ export function PeriodoCard({ periodo }: { periodo: PeriodoMatricula }) {
           <ActionButton variant="secondary" onClick={() => setExpandido((v) => !v)}>
             {expandido ? 'Ocultar ofertas' : 'Ver ofertas'}
           </ActionButton>
-          {periodo.iniciado ? (
+          {finalizado ? null : periodo.iniciado ? (
             <ActionButton
               variant="danger"
               disabled={alterar.isPending}
-              onClick={() => alterar.mutate({ id: periodo.id, acao: 'finalizar' })}
+              onClick={() => setConfirmarFinalizacao(true)}
             >
               Finalizar
             </ActionButton>
           ) : (
-            <ActionButton disabled={alterar.isPending} onClick={() => alterar.mutate({ id: periodo.id, acao: 'iniciar' })}>
+            <ActionButton
+              disabled={alterar.isPending}
+              onClick={() =>
+                alterar.mutate(
+                  { id: periodo.id, acao: 'iniciar' },
+                  { onSuccess: () => toast.success(`Período ${periodo.semestre_letivo} iniciado.`) },
+                )
+              }
+            >
               Iniciar matrícula
             </ActionButton>
           )}
@@ -61,6 +77,9 @@ export function PeriodoCard({ periodo }: { periodo: PeriodoMatricula }) {
     >
       <p className="text-sm text-slate-500">
         {formatarData(periodo.data_inicio)} a {formatarData(periodo.data_fim)}
+        {periodo.finalizado_em && (
+          <span> · Encerrado em {new Date(periodo.finalizado_em).toLocaleString('pt-BR')}</span>
+        )}
       </p>
       <div className="mt-3 space-y-3">
         <FormError message={errorOrNull(alterar.error)} />
@@ -68,8 +87,12 @@ export function PeriodoCard({ periodo }: { periodo: PeriodoMatricula }) {
 
       {expandido && (
         <div className="mt-5 space-y-4">
-          {periodo.iniciado && (
-            <Alert tone="info">Com o período iniciado, as ofertas não podem mais ser alteradas.</Alert>
+          {bloqueado && (
+            <Alert tone="info">
+              {finalizado
+                ? 'Este período foi finalizado e suas ofertas são somente leitura.'
+                : 'Com o período iniciado, as ofertas não podem mais ser alteradas.'}
+            </Alert>
           )}
           {ofertas.isPending && <Spinner label="Carregando ofertas..." />}
           {ofertas.error && <Alert tone="error">{getErrorMessage(ofertas.error)}</Alert>}
@@ -92,7 +115,7 @@ export function PeriodoCard({ periodo }: { periodo: PeriodoMatricula }) {
                 <button
                   type="button"
                   aria-label="Remover oferta"
-                  disabled={periodo.iniciado || excluir.isPending}
+                  disabled={bloqueado || excluir.isPending}
                   onClick={() => excluir.mutate(oferta.id)}
                   className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
                 >
@@ -103,11 +126,33 @@ export function PeriodoCard({ periodo }: { periodo: PeriodoMatricula }) {
           </ul>
           <FormError message={errorOrNull(excluir.error)} />
 
-          {!periodo.iniciado && (
+          {!bloqueado && (
             <NovaOfertaForm periodoId={periodo.id} fluxoId={periodo.fluxo_id} jaOfertadas={jaOfertadas} />
           )}
         </div>
       )}
+
+      <ConfirmModal
+        open={confirmarFinalizacao}
+        title="Finalizar período de matrícula"
+        message={`Encerrar definitivamente o período ${periodo.semestre_letivo}? Após finalizar, ele não poderá ser reaberto nem ter ofertas alteradas.`}
+        confirmLabel="Finalizar período"
+        variant="danger"
+        loading={alterar.isPending}
+        onConfirm={() =>
+          alterar.mutate(
+            { id: periodo.id, acao: 'finalizar' },
+            {
+              onSuccess: () => {
+                setConfirmarFinalizacao(false)
+                toast.info(`Período ${periodo.semestre_letivo} finalizado.`)
+              },
+              onError: () => setConfirmarFinalizacao(false),
+            },
+          )
+        }
+        onCancel={() => setConfirmarFinalizacao(false)}
+      />
     </Card>
   )
 }

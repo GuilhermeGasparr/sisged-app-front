@@ -1,4 +1,4 @@
-export const CORES_BLOCO = [
+const CORES_BLOCO = [
   'bg-blue-100 text-blue-800',
   'bg-emerald-100 text-emerald-800',
   'bg-amber-100 text-amber-800',

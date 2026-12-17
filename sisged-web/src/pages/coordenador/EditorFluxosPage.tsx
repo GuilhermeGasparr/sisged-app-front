@@ -5,8 +5,9 @@ import { Badge } from '../../components/ui/Badge'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Spinner } from '../../components/ui/Spinner'
 import { MeuCursoCard } from '../../features/cursos/components/MeuCursoCard'
-import { FluxoEditor, STATUS_FLUXO } from '../../features/fluxos/components/FluxoEditor'
+import { FluxoEditor } from '../../features/fluxos/components/FluxoEditor'
 import { NovoFluxoForm } from '../../features/fluxos/components/NovoFluxoForm'
+import { STATUS_FLUXO } from '../../features/fluxos/fluxoConstants'
 import { useFluxos } from '../../features/fluxos/useFluxos'
 import { getErrorMessage } from '../../lib/errors'
 
@@ -35,7 +36,7 @@ export default function EditorFluxosPage() {
         <>
           <NovoFluxoForm onCriado={setSelecionadoId} />
 
-          {fluxos.isPending && <Spinner label="Carregando fluxos (pode levar alguns segundos)..." />}
+          {fluxos.isPending && <Spinner label="Carregando fluxos..." />}
           {fluxos.error && <Alert tone="error">{getErrorMessage(fluxos.error)}</Alert>}
           {fluxos.data && lista.length === 0 && <EmptyState>Nenhum fluxo criado ainda. Crie o primeiro acima.</EmptyState>}
 

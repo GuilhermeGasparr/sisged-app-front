@@ -8,6 +8,7 @@ import { CompactSelect } from '../../components/ui/CompactSelect'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { FormError } from '../../components/ui/FormError'
 import { Spinner } from '../../components/ui/Spinner'
+import { useToast } from '../../components/ui/useToast'
 import {
   useAdicionarOferta,
   useEnviarMatricula,
@@ -27,7 +28,9 @@ export default function MatriculaAlunoPage() {
   const lista = periodos.data ?? []
   const periodo = lista.find((p) => p.id === escolhido) ?? lista.find((p) => estadoDoPeriodo(p) === 'ABERTO') ?? lista[0]
   const periodoId = periodo?.id ?? ''
-  const aberto = periodo ? estadoDoPeriodo(periodo) === 'ABERTO' : false
+  const estadoPeriodo = periodo ? estadoDoPeriodo(periodo) : null
+  const aberto = estadoPeriodo === 'ABERTO'
+  const finalizado = estadoPeriodo === 'FINALIZADO'
 
   const ofertas = useOfertas(periodoId)
   const matricula = useMinhaMatricula(periodoId)
@@ -35,14 +38,23 @@ export default function MatriculaAlunoPage() {
   const adicionar = useAdicionarOferta(periodoId)
   const remover = useRemoverOferta(periodoId)
   const enviar = useEnviarMatricula(periodoId)
+  const toast = useToast()
 
-  const itens = matricula.data?.itens ?? []
+  const itens = useMemo(() => matricula.data?.itens ?? [], [matricula.data?.itens])
   const enviada = matricula.data?.status === 'ENVIADA'
+  const somenteLeitura = !aberto || enviada
   const escolhidas = useMemo(() => new Set(itens.map((i) => i.oferta_id)), [itens])
   const horariosEscolhidos = useMemo(() => itens.flatMap((i) => i.horarios), [itens])
   const creditos = itens.reduce((soma, i) => soma + (i.disciplina?.creditos ?? 0), 0)
 
   const erroAcao = [iniciar.error, adicionar.error, remover.error, enviar.error].find(Boolean)
+
+  function limparErros() {
+    iniciar.reset()
+    adicionar.reset()
+    remover.reset()
+    enviar.reset()
+  }
 
   return (
     <>
@@ -73,7 +85,9 @@ export default function MatriculaAlunoPage() {
             }
           >
             <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
-              <Badge tone={aberto ? 'green' : 'amber'}>{aberto ? 'Aberto' : 'Fechado'}</Badge>
+              <Badge tone={aberto ? 'green' : finalizado ? 'slate' : 'amber'}>
+                {aberto ? 'Aberto' : finalizado ? 'Finalizado' : 'Fechado'}
+              </Badge>
               <span>
                 {formatarData(periodo.data_inicio)} a {formatarData(periodo.data_fim)}
               </span>
@@ -81,8 +95,10 @@ export default function MatriculaAlunoPage() {
             </div>
             {!aberto && (
               <div className="mt-4">
-                <Alert tone="warning">
-                  Este período não está aberto para matrícula (o coordenador ainda não iniciou ou o prazo terminou).
+                <Alert tone={finalizado ? 'info' : 'warning'}>
+                  {finalizado
+                    ? 'Este período de matrícula já foi finalizado pelo coordenador.'
+                    : 'Este período não está aberto para matrícula (o coordenador ainda não iniciou ou o prazo terminou).'}
                 </Alert>
               </div>
             )}
@@ -94,7 +110,13 @@ export default function MatriculaAlunoPage() {
             <Card>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-slate-600">Você ainda não iniciou sua matrícula neste período.</p>
-                <ActionButton onClick={() => iniciar.mutate()} disabled={iniciar.isPending}>
+                <ActionButton
+                  onClick={() => {
+                    limparErros()
+                    iniciar.mutate()
+                  }}
+                  disabled={iniciar.isPending}
+                >
                   {iniciar.isPending ? 'Iniciando...' : 'Iniciar matrícula'}
                 </ActionButton>
               </div>
@@ -133,15 +155,21 @@ export default function MatriculaAlunoPage() {
                           {marcada ? (
                             <ActionButton
                               variant="danger"
-                              disabled={enviada || remover.isPending}
-                              onClick={() => remover.mutate(oferta.id)}
+                              disabled={somenteLeitura || remover.isPending}
+                              onClick={() => {
+                                limparErros()
+                                remover.mutate(oferta.id)
+                              }}
                             >
                               Remover
                             </ActionButton>
                           ) : (
                             <ActionButton
-                              disabled={enviada || adicionar.isPending}
-                              onClick={() => adicionar.mutate(oferta.id)}
+                              disabled={somenteLeitura || adicionar.isPending}
+                              onClick={() => {
+                                limparErros()
+                                adicionar.mutate(oferta.id)
+                              }}
                             >
                               Adicionar
                             </ActionButton>
@@ -159,8 +187,13 @@ export default function MatriculaAlunoPage() {
                   <div className="flex items-center gap-3">
                     <Badge>{creditos} créditos</Badge>
                     <ActionButton
-                      onClick={() => enviar.mutate()}
-                      disabled={enviada || itens.length === 0 || enviar.isPending}
+                      onClick={() => {
+                        limparErros()
+                        enviar.mutate(undefined, {
+                          onSuccess: () => toast.success('Matrícula enviada com sucesso!'),
+                        })
+                      }}
+                      disabled={somenteLeitura || itens.length === 0 || enviar.isPending}
                     >
                       {enviar.isPending ? 'Enviando...' : enviada ? 'Enviada' : 'Enviar matrícula'}
                     </ActionButton>

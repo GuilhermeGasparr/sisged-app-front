@@ -21,8 +21,12 @@ export default function RegisterPage() {
 
   async function handleRegister(data: RegisterData) {
     await registrar.mutateAsync(data)
-    // Conta criada no backend: entra direto (o <PublicOnly> leva para a home do papel).
-    await signIn({ role: data.role, email: data.email, password: data.password, remember: true })
+    // Conta criada no backend: tenta entrar direto (o <PublicOnly> leva para a home do papel).
+    try {
+      await signIn({ role: data.role, email: data.email, password: data.password, remember: true })
+    } catch {
+      throw new Error('Sua conta foi criada com sucesso, mas não foi possível entrar automaticamente. Acesse a tela de login.')
+    }
   }
 
   return (
