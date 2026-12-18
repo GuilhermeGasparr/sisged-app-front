@@ -6,13 +6,14 @@ import * as svc from './matriculas.service'
 
 export { matriculasKeys }
 
-export const useModoMatricula = (enabled = true) =>
+export const useModoMatricula = (enabled = true, poll = false) =>
   useQuery({
     queryKey: matriculasKeys.modo,
     queryFn: svc.verificarModoMatricula,
     enabled,
     staleTime: 60 * 1000,
-    refetchInterval: 60 * 1000,
+    // O AppShell mantém o intervalo compartilhado com a tela de matrícula.
+    refetchInterval: poll ? 60 * 1000 : false,
   })
 
 export const usePeriodos = (enabled = true) =>

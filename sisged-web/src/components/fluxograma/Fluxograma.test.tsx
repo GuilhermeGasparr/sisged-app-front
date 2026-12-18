@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Fluxograma } from './Fluxograma'
@@ -41,6 +41,34 @@ const ITENS_TESTE: DisciplinaGrafoItem[] = [
 ]
 
 describe('Fluxograma React Flow — Interatividade de cliques nos nós', () => {
+  it('edita apenas os resultados do filtro e respeita o bloqueio durante o salvamento', async () => {
+    const user = userEvent.setup()
+    const onMudarStatus = vi.fn()
+    const itens: DisciplinaGrafoItem[] = [
+      ...ITENS_TESTE,
+      { ...ITENS_TESTE[0], id: 'ed', nome: 'Estruturas', codigo: 'CC202', semestre: 2, pre_requisitos: ['fd-alg'] },
+      { ...ITENS_TESTE[0], id: 'avulsa', nome: 'Geometria', codigo: 'CC300' },
+    ]
+    const props = { itens, onMudarStatus }
+    const { rerender } = render(<Fluxograma {...props} modo="aluno" />)
+    const seletor = 'Disciplina filtrada'
+    expect(screen.queryByLabelText(seletor)).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Filtrar cadeia de dependências de uma disciplina'), 'ed')
+    const campo = screen.getByLabelText(seletor)
+    expect(campo).toHaveValue('ed')
+    expect(within(campo).getAllByRole('option')).toHaveLength(2)
+    await user.selectOptions(campo, 'fd-alg')
+    const grupo = screen.getByRole('group', { name: 'Editar progresso de Algoritmos' })
+    const concluir = within(grupo).getByRole('button', { name: 'Concluída' })
+    await user.click(concluir)
+    expect(onMudarStatus).toHaveBeenCalledWith('fd-alg', 'CONCLUIDA')
+    rerender(<Fluxograma {...props} modo="aluno" desabilitadaMutacao />)
+    expect(concluir).toBeDisabled()
+    expect(campo).toBeDisabled()
+    rerender(<Fluxograma {...props} modo="coordenador" />)
+    expect(screen.queryByLabelText(seletor)).not.toBeInTheDocument()
+  })
+
   it('mantém pointer-events ativo nos nós e dispara callbacks ao clicar nos botões das cadeiras e do semestre', async () => {
     const user = userEvent.setup()
     const onMudarStatus = vi.fn()

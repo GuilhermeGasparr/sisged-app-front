@@ -97,9 +97,12 @@ export function DisciplinaNode({ data }: NodeProps<DisciplinaFlowNode>) {
           </div>
           <h3
             title={item.nome}
-            className="mt-1 line-clamp-2 text-xs font-bold leading-snug text-slate-900"
+            className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-slate-900"
           >
-            {item.nome}
+            <button type="button" className="nodrag nopan text-left hover:text-blue-700 hover:underline"
+              aria-label={`Detalhes de ${item.nome}`} onClick={() => data.onAbrirDetalhes?.(item.id)}>
+              {item.nome}
+            </button>
           </h3>
         </div>
 
@@ -165,7 +168,7 @@ export function DisciplinaNode({ data }: NodeProps<DisciplinaFlowNode>) {
                   aria-pressed={ativo}
                   disabled={data.desabilitadaMutacao}
                   onClick={() => data.onMudarStatus?.(item.id, opt.value)}
-                  className={`rounded px-1 py-0.5 text-[10px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  className={`rounded px-1 py-1 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     ativo
                       ? opt.activeCls
                       : indisponivel

@@ -1,3 +1,4 @@
+import { STATUS_OPTIONS } from '../../features/progresso/statusOptions'
 import { useCallback, useMemo, useState } from 'react'
 import { CheckCheck, Columns3, Flame, Lock, Network, RotateCcw, Sparkles } from 'lucide-react'
 import { Fluxograma } from '../../components/fluxograma/Fluxograma'
@@ -6,7 +7,6 @@ import {
   calcularOptativasDesbloqueadas,
 } from '../../components/fluxograma/grafoUtils'
 import { useMeuCurso } from '../../features/cursos/useCursos'
-import { ProgressoBarraCard } from '../../features/progresso/components/ProgressoBarraCard'
 import {
   BloqueioPreRequisitoModal,
   CascataProgressoModal,
@@ -35,7 +35,6 @@ import type { ModoOverlayFluxo } from '../../features/simulacoes/components/Pain
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import type { BadgeTone } from '../../components/ui/Badge'
-import { Card } from '../../components/ui/Card'
 import { CompactSelect } from '../../components/ui/CompactSelect'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { FormError } from '../../components/ui/FormError'
@@ -51,12 +50,6 @@ const STATUS_META: Record<StatusDisciplina, { label: string; tone: BadgeTone }> 
   CURSANDO: { label: 'Cursando', tone: 'blue' },
   PENDENTE: { label: 'Pendente', tone: 'slate' },
 }
-
-const STATUS_OPTIONS: { value: StatusDisciplina; label: string; activeClass: string }[] = [
-  { value: 'PENDENTE', label: 'Pendente', activeClass: 'bg-slate-700 text-white' },
-  { value: 'CURSANDO', label: 'Cursando', activeClass: 'bg-blue-600 text-white' },
-  { value: 'CONCLUIDA', label: 'Concluída', activeClass: 'bg-emerald-600 text-white' },
-]
 
 const PESOS = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `Prioridade ${n}` }))
 
@@ -414,11 +407,11 @@ export default function FluxogramaAlunoPage() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Meu fluxo</h1>
-          <p className="mt-1 text-slate-500">
-            {curso.data
-              ? `${curso.data.nome} · ${curso.data.codigo} — marque disciplinas e explore dependências no fluxograma.`
-              : 'Acompanhe e marque o progresso das suas disciplinas no fluxograma interativo.'}
+          <p className="eyebrow mb-2">Sua jornada acadêmica</p>
+          <h1>Minha matriz curricular</h1>
+          <p className="mt-1.5 text-sm text-slate-500">
+            {curso.data?.nome ?? 'Meu curso'}
+            {catalogo.data && ` · ${itens.length} ${itens.length === 1 ? 'disciplina' : 'disciplinas'} · ${semestres.length} ${semestres.length === 1 ? 'semestre' : 'semestres'}`}
           </p>
         </div>
 
@@ -460,15 +453,20 @@ export default function FluxogramaAlunoPage() {
         )}
       </div>
 
+      {itens.length > 0 && visualizacao === 'grafo' && (
+        <a className="inline-flex text-sm font-semibold text-blue-700 md:hidden" href="#meu-fluxograma">
+          Ir direto ao fluxograma ↓
+        </a>
+      )}
+
       {catalogo.isPending && <Spinner label="Carregando disciplinas..." />}
       {catalogo.error && <Alert tone="error">{getErrorMessage(catalogo.error)}</Alert>}
 
       {catalogo.data && (
         <>
-          <ProgressoBarraCard itens={itens} resumo={resumo.data} />
-
           {itens.length > 0 && (
             <PainelRecomendacaoFluxo
+              resumo={resumo.data}
               itens={itens}
               modoAtivo={modoOverlay}
               alvoDisciplinaId={alvoDisciplinaId}
@@ -480,13 +478,16 @@ export default function FluxogramaAlunoPage() {
             />
           )}
 
-          <Card title="Áreas de interesse">
-            <p className="mb-3 text-sm text-slate-500">
-              Marque as áreas que mais interessam a você; elas guiam a sugestão de caminhos.
-            </p>
+          <details className="group rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-900">
+              Áreas de interesse <span className="ml-1 text-xs font-medium text-slate-500">
+                {focoIds.size ? (areas.data ?? []).filter(a => focoIds.has(a.id)).map(a => a.nome).join(' · ') : 'Escolher temas para as recomendações'}
+              </span>
+            </summary>
+            <p className="my-3 text-sm text-slate-500">Selecione temas para priorizar as disciplinas relacionadas.</p>
             {areas.isPending && <Spinner />}
             {areas.error && <Alert tone="error">{getErrorMessage(areas.error)}</Alert>}
-            {areas.data?.length === 0 && <EmptyState>Nenhuma área cadastrada para o seu curso.</EmptyState>}
+            {areas.data?.length === 0 && <EmptyState>A coordenação ainda não cadastrou áreas para o seu curso.</EmptyState>}
             <div className="flex flex-wrap gap-2">
               {areas.data?.map((area) => {
                 const ativa = focoIds.has(area.id)
@@ -495,6 +496,7 @@ export default function FluxogramaAlunoPage() {
                     key={area.id}
                     type="button"
                     aria-pressed={ativa}
+                    disabled={adicionarFoco.isPending || removerFoco.isPending}
                     onClick={() => alternarFoco(area.id)}
                     className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition ${
                       ativa
@@ -507,7 +509,7 @@ export default function FluxogramaAlunoPage() {
                 )
               })}
             </div>
-          </Card>
+          </details>
 
           <FormError message={erroAcao ? getErrorMessage(erroAcao) : errorOrNull(focos.error)} />
 

@@ -204,6 +204,27 @@ describe('MatriculaAlunoPage — Validação proativa (US14/US15) e Recomendaç�
     expect(listarCatalogo).toHaveBeenCalledTimes(1)
   })
 
+  it('busca ofertas por código e horário e mantém a grade ao filtrar só as selecionadas', async () => {
+    const user = userEvent.setup()
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderMatricula(qc)
+    await screen.findByText('Banco de Dados')
+    const busca = screen.getByRole('searchbox', { name: 'Buscar oferta por disciplina ou horário' })
+    await user.type(busca, 'cc4')
+    expect(screen.getByText('Banco de Dados')).toBeInTheDocument()
+    expect(screen.queryByText('Algoritmos')).not.toBeInTheDocument()
+    await user.clear(busca)
+    await user.type(busca, 'tarde')
+    expect(screen.getByText('1 de 4 ofertas')).toBeInTheDocument()
+    await user.click(screen.getByLabelText('Só selecionadas'))
+    expect(screen.getByText('0 de 4 ofertas')).toBeInTheDocument()
+    expect(screen.getByText('1 turma selecionada')).toBeInTheDocument()
+    await user.clear(busca)
+    expect(screen.getByText('1 de 4 ofertas')).toBeInTheDocument()
+    await user.click(screen.getByLabelText('Só selecionadas'))
+    expect(screen.getByText('4 de 4 ofertas')).toBeInTheDocument()
+  })
+
   it('desabilita ofertas já concluídas, sem pré-requisito ou em choque de horário e aplica recomendação em 1 clique', async () => {
     const user = userEvent.setup()
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })

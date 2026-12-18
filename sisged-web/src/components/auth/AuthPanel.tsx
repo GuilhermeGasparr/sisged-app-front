@@ -33,12 +33,12 @@ export function AuthPanel({ title, subtitle, showHelp = false, children }: AuthP
         )}
       </div>
 
-      <h2 className="mt-8 text-4xl font-bold tracking-tight text-slate-900">{title}</h2>
+      <h2 className="mt-7 text-3xl font-bold tracking-tight text-[#001244] lg:text-4xl">{title}</h2>
       <p className="mt-1 text-slate-500">{subtitle}</p>
 
       {children}
 
-      <footer className="mt-8 text-center text-xs text-slate-400">
+      <footer className="mt-8 text-center text-xs text-slate-500">
         © {new Date().getFullYear()} Sisgedi ·{' '}
         <Link to="/privacidade" className="hover:underline">
           Política de privacidade

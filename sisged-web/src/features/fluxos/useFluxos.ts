@@ -97,8 +97,10 @@ export const useExcluirFluxo = () => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: svc.excluirFluxo,
-    onSuccess: (_result, id) =>
-      qc.setQueryData<Fluxo[]>(fluxosKeys.lista, (atual) => atual?.filter((f) => f.id !== id)),
+    onSuccess: (_result, id) => {
+      qc.setQueryData<Fluxo[]>(fluxosKeys.lista, (atual) => atual?.filter((f) => f.id !== id))
+      void qc.invalidateQueries({ queryKey: fluxosKeys.modelosBase })
+    },
   })
 }
 

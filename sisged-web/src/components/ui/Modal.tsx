@@ -9,13 +9,14 @@ type ModalProps = {
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'drawer'
 }
 
 const SIZES = {
   sm: 'max-w-md',
   md: 'max-w-lg',
   lg: 'max-w-2xl',
+  drawer: 'max-w-lg sm:ml-auto sm:mr-2',
 } as const
 
 const FOCUSABLE_SELECTOR =
@@ -33,6 +34,8 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }: M
   useEffect(() => {
     if (!open) return
 
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const previousFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const dialog = dialogRef.current
     if (dialog) {
@@ -75,7 +78,8 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }: M
     window.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
-      previousFocused?.focus()
+      document.body.style.overflow = previousOverflow
+      previousFocused?.focus({ preventScroll: true })
     }
   }, [open])
 
@@ -83,7 +87,7 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }: M
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${size === 'drawer' ? 'bg-slate-950/20 sm:items-start sm:pt-5' : 'bg-slate-900/50 backdrop-blur-[1px]'}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
@@ -94,7 +98,7 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }: M
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`w-full ${SIZES[size]} rounded-2xl border border-slate-200 bg-white p-6 shadow-xl focus:outline-none`}
+        className={`max-h-[calc(100dvh-2rem)] w-full overflow-y-auto overscroll-contain ${SIZES[size]} rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xl focus:outline-none`}
       >
         <div className="flex items-start justify-between gap-4">
           <h2 id={titleId} className="text-lg font-bold text-slate-900">

@@ -515,10 +515,10 @@ export default function SimulacoesPage() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Simulações</h1>
-          <p className="mt-1 text-slate-500">
-            Altere a ordem das disciplinas futuras e veja automaticamente a projeção completa de semestres até a
-            formatura.
+          <p className="eyebrow mb-2">Planejamento acadêmico</p>
+          <h1>Simulações</h1>
+          <p className="mt-1.5 text-sm text-slate-500">
+            Experimente outras sequências de disciplinas sem alterar seu histórico ou sua matrícula.
           </p>
         </div>
 
@@ -536,7 +536,7 @@ export default function SimulacoesPage() {
       <FormError message={erroAcao ? getErrorMessage(erroAcao) : null} />
 
       {simulacoes.data && (
-        <div className="grid gap-6 lg:grid-cols-[19rem_1fr]">
+        <div className="grid gap-5 xl:grid-cols-[18rem_minmax(0,1fr)]">
           <div className="space-y-4">
             <Card title="Modo descartável">
               <p className="mb-3 text-xs text-slate-500">

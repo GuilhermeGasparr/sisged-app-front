@@ -42,6 +42,8 @@ export function AppRouter() {
           <Route element={<RequireAuth role="coordenador" />}>
             <Route element={<AppShell />}>
               <Route path="/coordenador" element={<EditorFluxosPage />} />
+              <Route path="/coordenador/modelos" element={<EditorFluxosPage key="modelos" secao="modelos" />} />
+              <Route path="/coordenador/areas" element={<EditorFluxosPage key="areas" secao="areas" />} />
               <Route path="/coordenador/matricula" element={<ModoMatriculaPage />} />
             </Route>
           </Route>

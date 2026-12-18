@@ -8,23 +8,23 @@ type AuthHeroProps = {
 
 export function AuthHero({ imageSrc }: AuthHeroProps) {
   return (
-    <aside className="hidden min-h-screen min-w-0 flex-col rounded-tr-3xl bg-blue-50 px-8 py-14 md:flex">
+    <aside className="hidden min-w-0 flex-col justify-center rounded-[20px] bg-blue-50 p-7 md:flex xl:p-12">
       <Logo />
 
       <span className="mt-5 w-fit rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-blue-600">
         Seu curso. Seu caminho.
       </span>
 
-      <h1 className="mt-6 max-w-xl text-4xl font-bold leading-[1.1] tracking-tight text-slate-900 lg:text-5xl">
+      <h1 className="mt-5 max-w-[520px] text-3xl font-bold leading-[1.12] tracking-tight text-[#001244] lg:text-[40px]">
         Sistema de Gerenciamento de Disciplinas
       </h1>
 
-      <p className="mt-6 max-w-md text-lg leading-relaxed text-slate-500">
+      <p className="mt-5 max-w-md text-[15px] leading-relaxed text-slate-600">
         Veja toda a jornada. Entenda os pré-requisitos. Crie um plano para
         seguir em frente.
       </p>
 
-      <div className="mt-8">
+      <div className="mt-5">
         <HeroImage src={imageSrc} alt="Ilustração do Sisgedi" />
       </div>
 

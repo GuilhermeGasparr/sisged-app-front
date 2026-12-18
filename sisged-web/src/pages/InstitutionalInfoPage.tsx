@@ -11,11 +11,19 @@ const CONTEUDO: Record<InfoKind, { titulo: string; subtitulo: string; secoes: { 
     secoes: [
       {
         h: 'Estudantes',
-        p: 'Cadastre-se selecionando seu curso e o fluxo curricular publicado do seu ingresso. Em "Meu fluxo", marque disciplinas concluídas ou em andamento, explore a cadeia de pré-requisitos e acompanhe suas simulações e períodos de matrícula.',
+        p: 'Cadastre-se selecionando seu curso e o fluxo curricular publicado do seu ingresso. Em “Matriz curricular”, selecione o nome da disciplina para ver os pré-requisitos e atualizar o status. Em “Áreas de interesse”, escolha os temas que devem orientar as recomendações.',
       },
       {
         h: 'Coordenadores de Curso',
         p: 'Crie um novo curso ou solicite vínculo a um curso existente (sujeito à aprovação da coordenação ativa). Publique fluxos curriculares para disponibilizá-los aos alunos e gerencie ofertas em "Modo matrícula".',
+      },
+      {
+        h: 'Como criar um modelo base',
+        p: 'Com seu cadastro de coordenador aprovado, abra “Modelos base” e escolha “Novo modelo base”. Adicione as disciplinas e seus pré-requisitos. Use “Usar modelo” para criar uma matriz do curso ou publique o modelo para outras coordenações. Para oferecer a matriz aos alunos, publique a cópia em “Fluxos curriculares”.',
+      },
+      {
+        h: 'Como cadastrar uma área de interesse',
+        p: 'No menu da coordenação, abra “Áreas de interesse”, digite o nome e escolha “Criar área”. Você pode fazer isso antes do primeiro fluxo. Depois abra um rascunho em “Edição em lista” e escolha “+ Área” no cartão da disciplina.',
       },
       {
         h: 'Recuperação de acesso',

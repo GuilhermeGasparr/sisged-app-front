@@ -13,6 +13,8 @@ import { Modal } from '../../../components/ui/Modal'
 import { Spinner } from '../../../components/ui/Spinner'
 import { useToast } from '../../../components/ui/useToast'
 import { errorOrNull, getErrorMessage } from '../../../lib/errors'
+import { ProgressoBarraCard } from '../../progresso/components/ProgressoBarraCard'
+import type { ProgressoResumo } from '../../../types/progresso'
 import type { ItemCatalogo } from '../../../types/fluxo'
 import type {
   NovoItemSimulacao,
@@ -26,6 +28,7 @@ export type ModoOverlayFluxo = 'nenhum' | 'melhor_caminho' | 'preferencia_area' 
 
 type Props = {
   itens: ItemCatalogo[]
+  resumo?: ProgressoResumo
   modoAtivo: ModoOverlayFluxo
   alvoDisciplinaId: string
   melhorCaminho: UseQueryResult<RecomendacaoCaminho>
@@ -46,6 +49,7 @@ function extrairItensParaSalvar(semestres: SemestreRecomendado[]): NovoItemSimul
 
 export function PainelRecomendacaoFluxo({
   itens,
+  resumo,
   modoAtivo,
   alvoDisciplinaId,
   melhorCaminho,
@@ -130,27 +134,20 @@ export function PainelRecomendacaoFluxo({
 
   return (
     <>
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <GraduationCap size={22} />
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Estimativa de conclusão
-              </p>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                <span className="text-xl font-bold text-slate-900">{rotuloEstimativa()}</span>
-                {referenciaEstimativa && referenciaEstimativa.caminho_critico_ids.length > 0 && (
-                  <Badge tone="amber">
-                    {referenciaEstimativa.caminho_critico_ids.length} disc. no caminho crítico
-                  </Badge>
-                )}
-              </div>
-            </div>
+      <ProgressoBarraCard itens={itens} resumo={resumo} estimativa={
+        <Card>
+          <div className="flex items-center justify-between gap-2 text-sm font-medium text-slate-600">
+            Estimativa de conclusão <GraduationCap size={20} className="text-blue-600" />
           </div>
-
+          <p className="my-2 text-xl font-bold tracking-tight text-slate-900">{rotuloEstimativa()}</p>
+          {referenciaEstimativa && referenciaEstimativa.caminho_critico_ids.length > 0 ? (
+            <Badge tone="amber">{referenciaEstimativa.caminho_critico_ids.length} disc. no caminho crítico</Badge>
+          ) : <p className="text-xs text-slate-500">Com base no progresso e nos pré-requisitos.</p>}
+        </Card>
+      } />
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-slate-900">Planejar semestres</h2>
           <div className="flex flex-wrap items-center gap-2">
             <ActionButton
               variant={modoAtivo === 'melhor_caminho' ? 'primary' : 'secondary'}
@@ -195,6 +192,11 @@ export function PainelRecomendacaoFluxo({
           </div>
         </div>
 
+        {modoAtivo !== 'nenhum' && (
+          <div role="status" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <strong>Simulação ativa.</strong> O cenário não altera seu histórico. Os botões de status da matriz continuam registrando o progresso real.
+          </div>
+        )}
         {consultaEstimativa.error ? (
           <Alert tone="error">{getErrorMessage(consultaEstimativa.error)}</Alert>
         ) : referenciaEstimativa?.semestres_restantes === null ? (

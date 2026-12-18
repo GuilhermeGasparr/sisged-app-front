@@ -19,7 +19,7 @@ export function HeroImage({ src, alt = '' }: HeroImageProps) {
       <img
         src={src}
         alt={alt}
-        className="h-auto max-h-[290px] w-xl max-w-full rounded-2xl"
+        className="h-auto max-h-[240px] w-full rounded-2xl object-cover"
       />
     </div>
   )

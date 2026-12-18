@@ -32,12 +32,12 @@ O front consome o Backend (Python/FastAPI) via REST/JSON sobre HTTPS com JWT. Lo
 
 ## Como rodar
 
-Pré-requisitos: Node.js 18+ e npm.
+Use uma versão do Node.js compatível com o Vite instalado e execute os comandos em `sisged-web`. Configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com a URL e a chave pública do projeto. O Vite interrompe a inicialização se detectar uma chave secreta do Supabase ou um JWT de serviço nas variáveis `VITE_`.
 
 ```bash
 # 1. instalar dependências
-npm install
-# 3. subir o servidor de desenvolvimento
+npm ci
+# 2. subir o servidor de desenvolvimento
 npm run dev
 ```
 
@@ -47,7 +47,28 @@ npm run dev
 npm run build     # build de produção (saída em dist/)
 npm run preview   # serve o build localmente
 npm run lint      # análise estática
+npm test          # testes de componentes e serviços
+npm run test:e2e  # Playwright com a API local de teste
 ```
+
+## Testes integrados
+
+O Playwright inicia o Vite em `127.0.0.1:5187` e a API de teste em `127.0.0.1:8134`. A configuração usa a pasta `back-zipado/SISGED-Backend` ao lado de `front-zipado` e o ambiente `.venv` do backend com as dependências de desenvolvimento. A variável `E2E_PYTHON` pode indicar outro interpretador. No Windows, o teste usa o Edge instalado. Nos demais sistemas, instale o Chromium com `npx playwright install chromium`.
+
+Os testes executam a aplicação React e os serviços FastAPI. A autenticação é simulada e os dados ficam em memória. A suíte valida o papel do usuário, a troca de contas, o painel da disciplina e a alteração de progresso com filtros em telas grandes e pequenas. Também cria uma área antes do primeiro fluxo e testa a publicação e a cópia de um modelo com a área vinculada.
+
+## Coordenação
+
+Um coordenador aprovado pode fazer os dois cadastros a partir do menu principal, inclusive em um curso sem fluxos.
+
+- **Áreas de interesse** (`/coordenador/areas`) permite cadastrar, editar e excluir temas do curso. Abra o rascunho em **Edição em lista** e use **+ Área** no cartão da disciplina para vinculá-la.
+- **Modelos base** (`/coordenador/modelos`) reúne modelos do curso e modelos publicados por outras coordenações. **Novo modelo base** cria um rascunho para edição. A publicação compartilha o modelo com outras coordenações.
+- **Usar modelo** cria um fluxo independente em rascunho e preenche os limites de créditos do modelo de origem. Escolha o ingresso, revise a cópia e publique o fluxo para disponibilizá-lo aos estudantes.
+- **Fluxos curriculares** (`/coordenador`) lista as matrizes destinadas aos estudantes. Ao salvar a alteração da opção **Modelo Base** em um rascunho, o editor abre o item no grupo correspondente.
+
+## Edição com o fluxograma filtrado
+
+Selecione o nome de uma disciplina para abrir o painel lateral, navegar pelos pré-requisitos, filtrar dependências e ajustar a prioridade. O aluno pode usar os botões dos cartões ou a barra **Alterar status** acima do grafo. O seletor lista as disciplinas que correspondem aos filtros ativos. Os pré-requisitos e as confirmações de reversão consideram também as disciplinas ocultas. Ao filtrar por status, uma disciplina que sai do grupo selecionado desaparece da lista após a alteração.
 
 ## Arquitetura do front
 

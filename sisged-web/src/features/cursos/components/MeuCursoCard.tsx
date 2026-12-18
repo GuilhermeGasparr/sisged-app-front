@@ -28,7 +28,7 @@ export function MeuCursoCard() {
 
   return (
     <>
-      <Card title="Meu curso">
+      {!aprovado && <Card title="Meu curso">
         {curso.isPending && <Spinner />}
         {curso.error && <Alert tone="error">{getErrorMessage(curso.error)}</Alert>}
         {curso.data && (
@@ -40,7 +40,8 @@ export function MeuCursoCard() {
             </Badge>
           </div>
         )}
-      </Card>
+      </Card>}
+      {pendentes.error && <Alert tone="error">{getErrorMessage(pendentes.error)}</Alert>}
 
       {!aprovado && (
         <Alert tone="warning">

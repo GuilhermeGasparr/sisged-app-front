@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+import { BookOpen, ChartPie } from 'lucide-react'
 import { Card } from '../../../components/ui/Card'
 import type { ItemCatalogo } from '../../../types/fluxo'
 import type { ProgressoResumo } from '../../../types/progresso'
@@ -5,6 +7,7 @@ import type { ProgressoResumo } from '../../../types/progresso'
 type Props = {
   itens: ItemCatalogo[]
   resumo?: ProgressoResumo
+  estimativa?: ReactNode
 }
 
 /**
@@ -12,7 +15,7 @@ type Props = {
  * Recalcula imediatamente a partir de `itens` para refletir atualizações otimistas sem atraso,
  * alinhado exatamente com o critério de graduação do backend (`obrigatórias + optativas mínimas`).
  */
-export function ProgressoBarraCard({ itens, resumo }: Props) {
+export function ProgressoBarraCard({ itens, resumo, estimativa }: Props) {
   const totalDisciplinas = itens.length
   const concluidas = itens.filter((i) => i.progresso === 'CONCLUIDA')
   const cursando = itens.filter((i) => i.progresso === 'CURSANDO')
@@ -74,98 +77,35 @@ export function ProgressoBarraCard({ itens, resumo }: Props) {
     disciplinasExigidas > 0 ? Math.min(100, Math.round((disciplinasEfetivas / disciplinasExigidas) * 1000) / 10) : 0
   const pctCreditos =
     creditosExigidos > 0 ? Math.min(100, Math.round((creditosEfetivos / creditosExigidos) * 1000) / 10) : pctDisciplinas
-  const pctCursando =
-    creditosExigidos > 0
-      ? Math.min(100 - pctCreditos, Math.round((creditosCursando / creditosExigidos) * 1000) / 10)
-      : disciplinasExigidas > 0
-        ? Math.min(100 - pctDisciplinas, Math.round((cursando.length / disciplinasExigidas) * 1000) / 10)
-        : 0
-
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Card>
-          <p className="text-sm text-slate-500">Progresso do curso</p>
-          <p className="mt-1 text-3xl font-bold text-emerald-600">{pctCreditos.toFixed(1).replace('.', ',')}%</p>
-          <p className="mt-0.5 text-xs text-slate-400">
-            {pctDisciplinas.toFixed(1).replace('.', ',')}% das disciplinas exigidas
-          </p>
-        </Card>
-        <Card>
-          <p className="text-sm text-slate-500">Concluídas</p>
-          <p className="mt-1 text-3xl font-bold text-emerald-600">
-            {concluidas.length}
-            <span className="text-base font-medium text-slate-400">
-              {' '}
-              / {disciplinasExigidas > 0 ? disciplinasExigidas : totalDisciplinas}
-            </span>
-          </p>
-          <p className="mt-0.5 text-xs text-slate-400">
-            {obrigatoriasConcluidas.length}/{obrigatorias.length} obrig. · {optativasConcluidas.length} opt. ({totalDisciplinas} no fluxo)
-          </p>
-        </Card>
-        <Card>
-          <p className="text-sm text-slate-500">Cursando</p>
-          <p className="mt-1 text-3xl font-bold text-blue-600">{cursando.length}</p>
-          <p className="mt-0.5 text-xs text-slate-400">{creditosCursando} créditos em andamento</p>
-        </Card>
-        <Card>
-          <p className="text-sm text-slate-500">Créditos concluídos</p>
-          <p className="mt-1 text-3xl font-bold text-slate-900">
-            {creditosConcluidos}
-            {creditosExigidos > 0 && (
-              <span className="text-base font-medium text-slate-400"> / {creditosExigidos}</span>
-            )}
-          </p>
-          {minOptativas > 0 && (
-            <p className="mt-0.5 text-xs text-slate-400">
-              Optativas: {creditosOptConcluidos}/{minOptativas} créd.
-            </p>
-          )}
-        </Card>
-      </div>
-
+    <div className="grid gap-3 md:grid-cols-3">
       <Card>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span className="font-semibold text-slate-800">Andamento geral da graduação</span>
-          <span className="text-xs font-medium text-slate-500">
-            {creditosEfetivos} de {creditosExigidos} créditos exigidos ({pctCreditos.toFixed(1).replace('.', ',')}%)
+        <div className="flex items-center justify-between gap-2 text-sm font-medium text-slate-600">
+          Progresso no curso <ChartPie size={18} className="text-blue-600" />
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
+          <p className="text-2xl font-bold tracking-tight text-slate-900">{pctCreditos.toFixed(1).replace('.', ',')}%</p>
+          <span className="rounded-md bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">
+            {creditosEfetivos} / {creditosExigidos} créditos
           </span>
         </div>
-        <div
-          role="progressbar"
-          aria-label="Percentual de progresso do curso"
-          aria-valuenow={Math.round(pctCreditos)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-slate-100"
-        >
-          <div
-            className="h-full bg-emerald-500 transition-all duration-300"
-            style={{ width: `${pctCreditos}%` }}
-          />
-          {pctCursando > 0 && (
-            <div
-              className="h-full bg-blue-400 transition-all duration-300"
-              style={{ width: `${pctCursando}%` }}
-            />
-          )}
+        <div role="progressbar" aria-label="Percentual de progresso do curso" aria-valuenow={Math.round(pctCreditos)}
+          aria-valuemin={0} aria-valuemax={100} className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-full rounded-full bg-emerald-600 transition-all duration-300" style={{ width: `${pctCreditos}%` }} />
         </div>
-        <div className="mt-2 flex flex-wrap gap-4 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-full bg-emerald-500" />
-            Concluídas ({concluidas.length})
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-full bg-blue-400" />
-            Cursando ({cursando.length})
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-full bg-slate-200" />
-            Pendentes ({Math.max(0, totalDisciplinas - concluidas.length - cursando.length)})
-          </span>
-        </div>
+        <p className="mt-2 text-xs text-slate-500">{pctDisciplinas.toFixed(1).replace('.', ',')}% das disciplinas exigidas</p>
       </Card>
+      <Card>
+        <div className="flex items-center justify-between gap-2 text-sm font-medium text-slate-600">
+          Neste semestre <BookOpen size={18} className="text-blue-600" />
+        </div>
+        <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
+          {cursando.length} <span className="text-sm font-medium">{cursando.length === 1 ? 'disciplina' : 'disciplinas'} em curso</span>
+        </p>
+        <p className="mt-2 text-xs leading-5 text-slate-500">{creditosCursando} créditos em curso · {concluidas.length} de {totalDisciplinas} disciplinas concluídas</p>
+        <p className="text-xs text-slate-500">{creditosConcluidos} créditos obtidos{minOptativas > 0 && ` · ${creditosOptConcluidos}/${minOptativas} optativos`}</p>
+      </Card>
+      {estimativa}
     </div>
   )
 }

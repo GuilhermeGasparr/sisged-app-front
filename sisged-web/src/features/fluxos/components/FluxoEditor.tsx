@@ -45,10 +45,12 @@ export function FluxoEditor({
   fluxo,
   onDeleted,
   onDuplicated,
+  onTipoAlterado,
 }: {
   fluxo: Fluxo
   onDeleted: () => void
   onDuplicated: (id: string) => void
+  onTipoAlterado?: (id: string, modelo: boolean) => void
 }) {
   const editavel = fluxo.status === 'RASCUNHO'
   const toast = useToast()
@@ -136,7 +138,12 @@ export function FluxoEditor({
           eh_modelo_base: ehModeloBase,
         },
       },
-      { onSuccess: () => toast.success('Dados do fluxo atualizados.') },
+      {
+        onSuccess: (salvo) => {
+          toast.success('Dados da matriz atualizados.')
+          if (salvo.eh_modelo_base !== fluxo.eh_modelo_base) onTipoAlterado?.(salvo.id, salvo.eh_modelo_base)
+        },
+      },
     )
   }
 
@@ -164,7 +171,7 @@ export function FluxoEditor({
       publicar.mutate(fluxo.id, {
         onSuccess: () => {
           setConfirmacao(null)
-          toast.success('Fluxo publicado com sucesso.')
+          toast.success(fluxo.eh_modelo_base ? 'Modelo base publicado e compartilhado.' : 'Fluxo publicado com sucesso.')
         },
         onError: () => setConfirmacao(null),
       })
@@ -228,14 +235,18 @@ export function FluxoEditor({
 
   const modalConfig = {
     publicar: {
-      title: 'Publicar fluxo curricular',
-      message: 'Publicar o fluxo? Depois de publicado ele ficará disponível aos alunos e não poderá mais ser editado diretamente.',
+      title: fluxo.eh_modelo_base ? 'Publicar modelo base' : 'Publicar fluxo curricular',
+      message: fluxo.eh_modelo_base
+        ? 'Outras coordenações poderão copiar este modelo. Ele ficará bloqueado para edição e não será oferecido aos alunos.'
+        : 'Publicar o fluxo? Depois de publicado ele ficará disponível aos alunos e não poderá mais ser editado diretamente.',
       confirmLabel: 'Publicar',
       variant: 'primary' as const,
     },
     arquivar: {
       title: 'Arquivar fluxo curricular',
-      message: `Arquivar o fluxo "${fluxo.nome}"? Ele deixará de aparecer para novos cadastros de alunos.`,
+      message: fluxo.eh_modelo_base
+        ? 'Arquivar este modelo? Ele deixará de aparecer entre os modelos disponíveis para outras coordenações.'
+        : `Arquivar o fluxo "${fluxo.nome}"? Ele deixará de aparecer para novos cadastros de alunos.`,
       confirmLabel: 'Arquivar',
       variant: 'danger' as const,
     },
@@ -269,9 +280,9 @@ export function FluxoEditor({
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            <ActionButton variant="secondary" onClick={() => setMostrarDuplicacao((v) => !v)} disabled={ocupado}>
+            {(!fluxo.eh_modelo_base || fluxo.status === 'ARQUIVADO') && <ActionButton variant="secondary" onClick={() => setMostrarDuplicacao((v) => !v)} disabled={ocupado}>
               {mostrarDuplicacao ? 'Cancelar cópia' : 'Duplicar fluxo'}
-            </ActionButton>
+            </ActionButton>}
             {editavel && (
               <>
                 <ActionButton variant="danger" onClick={() => setConfirmacao('excluir')} disabled={ocupado}>
@@ -296,7 +307,9 @@ export function FluxoEditor({
       >
         {!editavel && (
           <Alert tone="info">
-            Fluxos publicados ou arquivados são preservados. Para criar uma nova versão, duplique este fluxo e edite a cópia em rascunho.
+            {fluxo.eh_modelo_base
+              ? fluxo.status === 'PUBLICADO' ? 'Use este modelo para criar um fluxo editável.' : 'Desarquive o modelo para usá-lo novamente.'
+              : 'Para criar uma nova versão, duplique este fluxo e edite a cópia em rascunho.'}
           </Alert>
         )}
         {editavel && (dadosAlterados || pendencias.length > 0) && (
@@ -431,7 +444,7 @@ export function FluxoEditor({
             <form onSubmit={adicionarDisciplina} className="flex flex-wrap items-center gap-2">
               <CompactSelect
                 aria-label="Disciplina do catálogo"
-                className="min-w-0 flex-1"
+                className="min-w-0 grow basis-56"
                 placeholder={disponiveis.length ? 'Selecione a disciplina...' : 'Todas já estão no fluxo'}
                 options={disponiveis.map((d) => ({
                   value: d.id,
@@ -469,7 +482,8 @@ export function FluxoEditor({
               }}
             />
           )}
-          {gerenciandoAreas && <CatalogoAreas areas={areas.data ?? []} />}
+          {gerenciandoAreas && areas.error && <Alert tone="error">{getErrorMessage(areas.error)}</Alert>}
+          {gerenciandoAreas && areas.data && <CatalogoAreas areas={areas.data} />}
         </Card>
       )}
 
@@ -479,7 +493,7 @@ export function FluxoEditor({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-semibold text-slate-600">
-              Visualização da matriz ({fluxo.disciplinas.length} disciplinas)
+              Visualização da matriz ({fluxo.disciplinas.length} {fluxo.disciplinas.length === 1 ? 'disciplina' : 'disciplinas'})
             </p>
             <div
               role="tablist"

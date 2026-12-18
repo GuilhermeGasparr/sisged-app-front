@@ -55,7 +55,7 @@ export function FiltrosFluxograma({ itens, areas, modo, filtros, totalVisiveis, 
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="min-w-0 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-48 flex-1">
           <Search
@@ -65,7 +65,7 @@ export function FiltrosFluxograma({ itens, areas, modo, filtros, totalVisiveis, 
           <input
             type="search"
             aria-label="Buscar disciplina por nome ou código"
-            placeholder="Buscar disciplina ou código..."
+            placeholder="Nome ou código"
             value={filtros.busca}
             onChange={(e) => onChange({ ...filtros, busca: e.target.value })}
             className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
@@ -74,7 +74,7 @@ export function FiltrosFluxograma({ itens, areas, modo, filtros, totalVisiveis, 
 
         <CompactSelect
           aria-label="Filtrar cadeia de dependências de uma disciplina"
-          className="min-w-52 max-w-xs"
+          className="min-w-0 max-w-full grow basis-48 sm:max-w-xs"
           placeholder="Filtrar dependências de..."
           options={disponiveisDependencia}
           value=""
@@ -201,7 +201,7 @@ export function FiltrosFluxograma({ itens, areas, modo, filtros, totalVisiveis, 
               <Sparkles size={9} />
               *N
             </span>
-            Desbloqueia optativas (passe o mouse)
+            Libera optativas
           </span>
         </div>
 

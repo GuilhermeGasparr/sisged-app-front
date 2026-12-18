@@ -59,6 +59,7 @@ export type DisciplinaNodeData = {
   onMudarStatus?: (id: string, novoStatus: StatusDisciplina) => void
   onMudarPrioridade?: (id: string, peso: number | null) => void
   onAlternarFiltroDependencia?: (id: string) => void
+  onAbrirDetalhes?: (id: string) => void
 }
 
 export type SemestreHeaderNodeData = {
@@ -279,12 +280,13 @@ export type LayoutOptions = {
   onMudarStatus?: (id: string, novoStatus: StatusDisciplina) => void
   onMudarPrioridade?: (id: string, peso: number | null) => void
   onAlternarFiltroDependencia?: (id: string) => void
+  onAbrirDetalhes?: (id: string) => void
   onConcluirSemestre?: (semestre: number) => void
   onLimparSemestre?: (semestre: number) => void
 }
 
 const COL_GAP_X = 320
-const ROW_GAP_Y = 178
+const ROW_GAP_Y = 196
 const HEADER_Y = 0
 const FIRST_NODE_Y = 78
 
@@ -376,6 +378,7 @@ export function gerarLayoutFluxograma(opts: LayoutOptions): {
           onMudarStatus: opts.onMudarStatus,
           onMudarPrioridade: opts.onMudarPrioridade,
           onAlternarFiltroDependencia: opts.onAlternarFiltroDependencia,
+          onAbrirDetalhes: opts.onAbrirDetalhes,
         },
       })
     })

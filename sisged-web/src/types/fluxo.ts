@@ -51,7 +51,8 @@ export type AtualizacaoFluxo = Partial<
 
 export type ModeloBaseResumo = {
   id: string
-  curso_id: string
+  status: StatusFluxo
+  curso_id: string | null
   curso_nome: string | null
   curso_codigo: string | null
   nome: string

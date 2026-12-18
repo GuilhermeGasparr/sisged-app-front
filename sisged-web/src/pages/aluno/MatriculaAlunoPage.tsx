@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Sparkles } from 'lucide-react'
+import { Search, Sparkles } from 'lucide-react'
 import { GradeSemanal } from '../../components/grade-semanal/GradeSemanal'
 import { ActionButton } from '../../components/ui/ActionButton'
 import { Alert } from '../../components/ui/Alert'
@@ -48,6 +48,8 @@ function detalharConflito(
 export default function MatriculaAlunoPage() {
   const periodos = usePeriodos()
   const modoMatricula = useModoMatricula()
+  const [busca, setBusca] = useState('')
+  const [apenasMarcadas, setApenasMarcadas] = useState(false)
   const [escolhido, setEscolhido] = useState('')
   const [mostrarRecomendacao, setMostrarRecomendacao] = useState(false)
 
@@ -75,6 +77,11 @@ export default function MatriculaAlunoPage() {
   const gravando = iniciar.isPending || aplicarRecomendacao.isPending || adicionar.isPending || remover.isPending || enviar.isPending
   const somenteLeitura = !aberto || enviada || gravando || matricula.isError
   const escolhidas = useMemo(() => new Set(itens.map((i) => i.oferta_id)), [itens])
+  const termo = busca.trim().toLocaleLowerCase('pt-BR')
+  const ofertasVisiveis = (ofertas.data ?? []).filter(oferta => {
+    const texto = [oferta.disciplina?.codigo, oferta.disciplina?.nome, ...oferta.horarios.map(rotuloHorario)].join(' ')
+    return (!apenasMarcadas || escolhidas.has(oferta.id)) && texto.toLocaleLowerCase('pt-BR').includes(termo)
+  })
   const disciplinasEscolhidas = useMemo(() => {
     const mapa = new Set<string>()
     for (const o of ofertas.data ?? []) {
@@ -106,7 +113,8 @@ export default function MatriculaAlunoPage() {
   return (
     <>
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Matrícula</h1>
+        <p className="eyebrow mb-2">Planejamento do semestre</p>
+        <h1>Matrícula</h1>
         <p className="mt-1 text-slate-500">
           Monte sua grade semanal sem choques de horário ou preencha automaticamente com a recomendação inteligente.
         </p>
@@ -140,6 +148,8 @@ export default function MatriculaAlunoPage() {
                     value={periodo.id}
                     onChange={(e) => {
                       setEscolhido(e.target.value)
+                      setBusca('')
+                      setApenasMarcadas(false)
                       setMostrarRecomendacao(false)
                       limparErros()
                     }}
@@ -283,14 +293,38 @@ export default function MatriculaAlunoPage() {
           )}
 
           {consultarGrade && matricula.data && (aberto || enviada) && (
-            <div className={aberto ? 'grid gap-6 lg:grid-cols-[1fr_1.4fr]' : ''}>
+            <div className={aberto ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]' : ''}>
               {aberto && (
                 <Card title="Disciplinas ofertadas">
                   {ofertas.isPending && <Spinner />}
                   {ofertas.error && <Alert tone="error">{getErrorMessage(ofertas.error)}</Alert>}
                   {ofertas.data?.length === 0 && <EmptyState>Nenhuma disciplina ofertada neste período.</EmptyState>}
+                  {Boolean(ofertas.data?.length) && (
+                    <div className="mb-4 space-y-3">
+                      <div className="relative">
+                        <Search size={16} className="absolute top-3 left-3 text-slate-500" />
+                        <input type="search" aria-label="Buscar oferta por disciplina ou horário"
+                          placeholder="Disciplina, código ou horário" value={busca} onChange={e => setBusca(e.target.value)}
+                          className="h-10 w-full rounded-lg border border-slate-200 pr-2 pl-10 text-sm" />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                        <span aria-live="polite">{ofertasVisiveis.length} de {ofertas.data?.length} ofertas</span>
+                        <label className="flex cursor-pointer items-center gap-2 font-medium">
+                          <input type="checkbox" checked={apenasMarcadas} className="size-4 accent-blue-600"
+                            onChange={e => setApenasMarcadas(e.target.checked)} />
+                          Só selecionadas
+                        </label>
+                      </div>
+                      {!ofertasVisiveis.length && (
+                        <button type="button" className="text-sm font-semibold text-blue-700"
+                          onClick={() => { setBusca(''); setApenasMarcadas(false) }}>
+                          Nenhuma oferta encontrada. Limpar filtros
+                        </button>
+                      )}
+                    </div>
+                  )}
                   <ul className="space-y-3">
-                    {ofertas.data?.map((oferta) => {
+                    {ofertasVisiveis.map((oferta) => {
                       const marcada = escolhidas.has(oferta.id)
                       const outraTurmaMesmaDisc =
                         !marcada && disciplinasEscolhidas.has(oferta.fluxo_disciplina_id)
@@ -383,6 +417,7 @@ export default function MatriculaAlunoPage() {
 
               <Card
                 title="Minha grade"
+                className="xl:sticky xl:top-24"
                 actions={
                   <div className="flex items-center gap-3">
                     <Badge tone={creditos > maxCreditos ? 'red' : 'blue'}>
@@ -405,6 +440,15 @@ export default function MatriculaAlunoPage() {
                   </div>
                 }
               >
+                <div className="mb-4">
+                  <div className="mb-2 flex flex-wrap justify-between gap-2 text-xs font-medium text-slate-600">
+                    <span>{itens.length} {itens.length === 1 ? 'turma selecionada' : 'turmas selecionadas'}</span>
+                    <span>{Math.max(0, maxCreditos - creditos)} créditos disponíveis</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-full rounded-full bg-blue-600" style={{ width: `${Math.min(100, creditos * 100 / Math.max(1, maxCreditos))}%` }} />
+                  </div>
+                </div>
                 {enviada && matricula.data.enviada_em && (
                   <div className="mb-4">
                     <Alert tone="success">
