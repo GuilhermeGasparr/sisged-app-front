@@ -1,2 +1,52 @@
-
 @import "tailwindcss";
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+@theme {
+  --font-sans: Inter, system-ui, sans-serif;
+  --color-blue-50: #edf2ff;
+  --color-blue-100: #d8e2ff;
+  --color-blue-600: #285ae8;
+  --color-blue-700: #204ccb;
+  --color-slate-50: #f6f8fc;
+  --color-slate-200: #e1e7f0;
+  --color-slate-500: #5e6f86;
+  --color-slate-900: #15243b;
+  --color-emerald-600: #16835c;
+  --shadow-sm: 0 4px 16px rgb(25 56 105 / 4%);
+}
+
+@layer base {
+  body { color: var(--color-slate-900); background: var(--color-slate-50); }
+  button:enabled, select:enabled { cursor: pointer; }
+  :focus-visible { outline: 3px solid #285ae8; outline-offset: 3px; }
+  :is(input, select, textarea) { max-width: 100%; min-width: 0; }
+  h1, h2, h3, p { overflow-wrap: anywhere; }
+  :target { scroll-margin-top: 92px; }
+}
+
+@layer components {
+  .eyebrow { color: var(--color-blue-700); font-size: .72rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+  .sisgedi-app h1 { color: #001244; font-size: clamp(1.5rem, 2.1vw, 2rem); font-weight: 700; letter-spacing: -.035em; line-height: 1.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Garante que todos os nós customizados do React Flow aceitem cliques em seus botões internos */
+.react-flow__node {
+  pointer-events: all !important;
+}
+
+/* Eleva o contexto de empilhamento do nó ativo/em hover no React Flow para que tooltips não sejam encobertos por nós vizinhos */
+.react-flow__node:hover,
+.react-flow__node:focus-within {
+  z-index: 1000 !important;
+}
