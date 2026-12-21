@@ -24,13 +24,6 @@ type RegisterFormProps = {
   onSubmit: (data: RegisterData) => Promise<void>
 }
 
-type CourseMode = 'novo' | 'existente'
-
-const MODES: { value: CourseMode; label: string }[] = [
-  { value: 'novo', label: 'Cadastrar novo curso' },
-  { value: 'existente', label: 'Curso já cadastrado' },
-]
-
 export function RegisterForm({
   courses,
   coursesStatus,
@@ -46,26 +39,16 @@ export function RegisterForm({
   const [password, setPassword] = useState('')
   const [courseId, setCourseId] = useState('')
   const [fluxoId, setFluxoId] = useState('')
-  // Coordenador: na primeira vez ele informa o curso (nome + código); depois pode reutilizar um existente.
-  const [mode, setMode] = useState<CourseMode>('novo')
-  const [courseName, setCourseName] = useState('')
-  const [courseCode, setCourseCode] = useState('')
   const { submit, error, isSubmitting } = useFormSubmit(onSubmit)
 
   const isPasswordValid = password.length >= MIN_PASSWORD_LENGTH
   const isStudent = role === 'aluno'
-  const isNewCourse = !isStudent && mode === 'novo'
 
   function changeRole(next: UserRole) {
     setRole(next)
     setCourseId('')
     setFluxoId('')
     onCourseChange('')
-  }
-
-  function changeMode(next: CourseMode) {
-    setMode(next)
-    setCourseId('')
   }
 
   function changeCourse(id: string) {
@@ -82,9 +65,8 @@ export function RegisterForm({
       lastName: lastName.trim(),
       email: email.trim(),
       password,
-      courseId: isNewCourse ? '' : courseId,
+      courseId,
       fluxoId: isStudent ? fluxoId : '',
-      newCourse: isNewCourse ? { nome: courseName.trim(), codigo: courseCode.trim() } : null,
     })
   }
 
@@ -141,65 +123,18 @@ export function RegisterForm({
         }
       />
 
-      {!isStudent && (
-        <div
-          role="radiogroup"
-          aria-label="Como informar o curso"
-          className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1"
-        >
-          {MODES.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={mode === option.value}
-              onClick={() => changeMode(option.value)}
-              className={`h-10 rounded-lg text-sm font-semibold transition ${
-                mode === option.value ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {isNewCourse ? (
-        <div className="grid grid-cols-[1fr_9rem] gap-4">
-          <TextField
-            label="Nome do curso"
-            placeholder="Ciência da Computação"
-            minLength={3}
-            maxLength={150}
-            value={courseName}
-            onChange={(e) => setCourseName(e.target.value)}
-            required
-          />
-          <TextField
-            label="Código"
-            placeholder="CC-UECE"
-            minLength={2}
-            maxLength={30}
-            value={courseCode}
-            onChange={(e) => setCourseCode(e.target.value)}
-            required
-          />
-        </div>
-      ) : (
-        <SelectField
-          label="Curso"
-          placeholder={coursesStatus.loading ? 'Carregando cursos...' : 'Selecione o curso'}
-          options={courseOptions}
-          value={courseId}
-          onChange={(e) => changeCourse(e.target.value)}
-          required
-        />
-      )}
-      {!isNewCourse && coursesStatus.error && <FormError message={coursesStatus.error} />}
-      {!isNewCourse && !coursesStatus.loading && !coursesStatus.error && courses.length === 0 && (
+      <SelectField
+        label="Curso"
+        placeholder={coursesStatus.loading ? 'Carregando cursos...' : 'Selecione o curso'}
+        options={courseOptions}
+        value={courseId}
+        onChange={(e) => changeCourse(e.target.value)}
+        required
+      />
+      {coursesStatus.error && <FormError message={coursesStatus.error} />}
+      {!coursesStatus.loading && !coursesStatus.error && courses.length === 0 && (
         <p className="text-xs text-slate-500">
-          Nenhum curso cadastrado ainda.{' '}
-          {isStudent ? 'Peça ao coordenador do seu curso para se cadastrar primeiro.' : 'Use "Cadastrar novo curso".'}
+          Nenhum curso cadastrado ainda. Peça à administração da instituição para cadastrar o curso.
         </p>
       )}
 
