@@ -4,8 +4,3 @@ export type Curso = {
   codigo: string
   criado_em: string
 }
-
-export type NovoCurso = {
-  nome: string
-  codigo: string
-}
